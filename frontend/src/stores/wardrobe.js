@@ -8,7 +8,6 @@ function createDefaultFilters() {
     category: null,
     color: null,
     season: null,
-    occasion: null,
     favorite: false,
     sort: 'newest',
   }
@@ -22,7 +21,6 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     categories: [],
     colors: [],
     seasons: [],
-    occasions: [],
   })
   const loading = ref(false)
   const loadedOnce = ref(false)
@@ -34,7 +32,6 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
         f.category ||
         f.color ||
         f.season ||
-        f.occasion ||
         f.favorite,
     )
   })
@@ -46,7 +43,6 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     if (f.category) params.category = f.category
     if (f.color) params.color = f.color
     if (f.season) params.season = f.season
-    if (f.occasion) params.occasion = f.occasion
     if (f.favorite) params.favorite = 'true'
     if (f.sort) params.sort = f.sort
     return params
@@ -65,7 +61,6 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
           categories: data.filters.categories || [],
           colors: data.filters.colors || [],
           seasons: data.filters.seasons || [],
-          occasions: data.filters.occasions || [],
         }
       }
       loadedOnce.value = true
@@ -123,7 +118,6 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
       categories: [],
       colors: [],
       seasons: [],
-      occasions: [],
     }
     loadedOnce.value = false
   }

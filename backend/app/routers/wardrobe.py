@@ -68,18 +68,15 @@ def _build_filters(db: Session, user_id: int) -> WardrobeFiltersOut:
             WardrobeItem.category,
             WardrobeItem.color,
             WardrobeItem.season,
-            WardrobeItem.occasion,
         ).where(WardrobeItem.user_id == user_id)
     ).all()
     categories = sorted({r[0] for r in rows if r[0]})
     colors = sorted({r[1] for r in rows if r[1]})
     seasons = sorted({r[2] for r in rows if r[2]})
-    occasions = sorted({r[3] for r in rows if r[3]})
     return WardrobeFiltersOut(
         categories=categories,
         colors=colors,
         seasons=seasons,
-        occasions=occasions,
     )
 
 
@@ -89,7 +86,6 @@ def list_wardrobe_items(
     category: str | None = Query(default=None, max_length=40),
     color: str | None = Query(default=None, max_length=40),
     season: str | None = Query(default=None, max_length=30),
-    occasion: str | None = Query(default=None, max_length=40),
     favorite: bool | None = Query(default=None),
     sort: str = Query(default="newest"),
     user: User = Depends(get_current_user),
@@ -116,8 +112,6 @@ def list_wardrobe_items(
         stmt = stmt.where(WardrobeItem.color == color.strip().lower())
     if season and season.strip():
         stmt = stmt.where(WardrobeItem.season == season.strip().lower())
-    if occasion and occasion.strip():
-        stmt = stmt.where(WardrobeItem.occasion == occasion.strip().lower())
     if favorite is not None:
         stmt = stmt.where(WardrobeItem.is_favorite.is_(favorite))
 
@@ -146,7 +140,6 @@ async def create_wardrobe_item(
     category: str = Form(...),
     color: str = Form(...),
     season: str = Form("all-season"),
-    occasion: str = Form("casual"),
     brand: str | None = Form(None),
     size: str | None = Form(None),
     description: str | None = Form(None),
@@ -161,7 +154,6 @@ async def create_wardrobe_item(
     clean_category = _clean_required(category, "Category", 40, lowercase=True)
     clean_color = _clean_required(color, "Color", 40, lowercase=True)
     clean_season = _clean_required(season, "Season", 30, lowercase=True)
-    clean_occasion = _clean_required(occasion, "Occasion", 40, lowercase=True)
     clean_brand = _clean_optional(brand, "Brand", 80)
     clean_size = _clean_optional(size, "Size", 30)
     clean_description = _clean_optional(description, "Description", 2000)
@@ -186,7 +178,6 @@ async def create_wardrobe_item(
         category=clean_category,
         color=clean_color,
         season=clean_season,
-        occasion=clean_occasion,
         brand=clean_brand,
         size=clean_size,
         description=clean_description,
@@ -225,7 +216,6 @@ async def update_wardrobe_item(
     category: str | None = Form(None),
     color: str | None = Form(None),
     season: str | None = Form(None),
-    occasion: str | None = Form(None),
     brand: str | None = Form(None),
     size: str | None = Form(None),
     description: str | None = Form(None),
@@ -246,8 +236,6 @@ async def update_wardrobe_item(
         item.color = _clean_required(color, "Color", 40, lowercase=True)
     if season is not None:
         item.season = _clean_required(season, "Season", 30, lowercase=True)
-    if occasion is not None:
-        item.occasion = _clean_required(occasion, "Occasion", 40, lowercase=True)
     if brand is not None:
         item.brand = _clean_optional(brand, "Brand", 80)
     if size is not None:

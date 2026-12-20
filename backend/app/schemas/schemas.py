@@ -95,7 +95,6 @@ class WardrobeItemOut(BaseModel):
     category: str
     color: str
     season: str
-    occasion: str
     brand: str | None
     size: str | None
     description: str | None
@@ -109,7 +108,6 @@ class WardrobeFiltersOut(BaseModel):
     categories: list[str]
     colors: list[str]
     seasons: list[str]
-    occasions: list[str]
 
 
 class WardrobeListOut(BaseModel):
@@ -174,7 +172,6 @@ def item_to_out(item: WardrobeItem) -> WardrobeItemOut:
         category=item.category,
         color=item.color,
         season=item.season,
-        occasion=item.occasion,
         brand=item.brand,
         size=item.size,
         description=item.description,

@@ -51,7 +51,6 @@ def _build_catalog(wardrobe_items: list[WardrobeItem]) -> list[dict[str, Any]]:
             "category": item.category,
             "color": item.color,
             "season": item.season,
-            "occasion": item.occasion,
             "brand": item.brand,
             "size": item.size,
             "description": item.description,
@@ -121,8 +120,9 @@ def generate_outfit_suggestion(
         "You are Digidrobe, an expert personal fashion stylist. "
         "Select a cohesive, wearable outfit using ONLY item IDs from the provided wardrobe JSON catalog. "
         "Never invent item IDs. Prefer 2 to 6 items that match the user's request, weather/season, "
-        "occasion, and color harmony. Write a concise outfit title, helpful styling notes, and a "
-        "clear visual description for a virtual try-on render."
+        "and color harmony. Infer each garment's formality, style, and suitable occasions yourself "
+        "from its name, category, color, season, brand, and description. Write a concise outfit title, "
+        "helpful styling notes, and a clear visual description for a virtual try-on render."
     )
     user_message = (
         f"User request: {prompt}\n\n"

@@ -66,34 +66,36 @@
                 @dragleave.prevent="isDragging = false"
                 @drop.prevent="onFileDrop"
               >
-                <template v-if="previewSrc">
-                  <v-img
-                    :src="previewSrc"
-                    alt="Clothing item preview"
-                    aspect-ratio="0.85"
-                    cover
-                    class="w-100 rounded-lg mb-2 bg-surface-variant"
-                    max-height="240"
-                  />
-                  <div class="text-caption text-primary font-weight-medium">
-                    Tap or drop a photo to replace
+                <Transition name="dd-pop" mode="out-in">
+                  <div v-if="previewSrc" :key="previewSrc" class="w-100">
+                    <v-img
+                      :src="previewSrc"
+                      alt="Clothing item preview"
+                      aspect-ratio="0.85"
+                      cover
+                      class="w-100 rounded-xl mb-2 bg-surface-variant"
+                      max-height="240"
+                    />
+                    <div class="text-caption text-primary font-weight-medium">
+                      Tap or drop a photo to replace
+                    </div>
                   </div>
-                </template>
 
-                <template v-else>
-                  <v-avatar color="primary" variant="tonal" size="56" class="mb-3">
-                    <v-icon icon="mdi-camera-plus-outline" size="28" />
-                  </v-avatar>
-                  <div class="text-body-2 font-weight-medium mb-1">
-                    Tap to upload or snap a photo
+                  <div v-else key="empty-upload" class="d-flex flex-column align-center">
+                    <div class="dd-empty-icon mb-3" style="width: 60px; height: 60px;">
+                      <v-icon icon="mdi-camera-plus-outline" color="primary" size="28" />
+                    </div>
+                    <div class="text-body-2 font-weight-medium mb-1">
+                      Tap to upload or snap a photo
+                    </div>
+                    <div class="text-caption text-medium-emphasis">
+                      JPEG, PNG, WebP or HEIC · max 10 MB
+                    </div>
+                    <div class="text-caption text-medium-emphasis mt-2">
+                      On mobile, your camera or photo library will open directly.
+                    </div>
                   </div>
-                  <div class="text-caption text-medium-emphasis">
-                    JPEG, PNG, WebP or HEIC · max 10 MB
-                  </div>
-                  <div class="text-caption text-medium-emphasis mt-2">
-                    On mobile, your camera or photo library will open directly.
-                  </div>
-                </template>
+                </Transition>
               </div>
 
               <div v-if="fileError" class="text-caption text-error mt-2">
@@ -150,20 +152,11 @@
                   </v-select>
                 </v-col>
 
-                <v-col cols="12" sm="6">
+                <v-col cols="12">
                   <v-select
                     v-model="form.season"
                     :items="seasonItems"
                     label="Season *"
-                    :rules="[rules.required]"
-                    class="mb-2"
-                  />
-                </v-col>
-                <v-col cols="12" sm="6">
-                  <v-select
-                    v-model="form.occasion"
-                    :items="occasionItems"
-                    label="Occasion *"
                     :rules="[rules.required]"
                     class="mb-2"
                   />
@@ -221,6 +214,8 @@
         <v-btn
           color="primary"
           variant="flat"
+          rounded="pill"
+          class="px-5"
           :loading="saving"
           prepend-icon="mdi-content-save-outline"
           @click="handleSubmit"
@@ -238,7 +233,6 @@ import { useDisplay } from 'vuetify'
 import {
   CATEGORIES,
   COLORS,
-  OCCASIONS,
   SEASONS,
   getColorSwatchStyle,
   toSelectItems,
@@ -279,7 +273,6 @@ const form = reactive({
   category: 't-shirt',
   color: 'black',
   season: 'all-season',
-  occasion: 'casual',
   brand: '',
   size: '',
   description: '',
@@ -289,7 +282,6 @@ const form = reactive({
 const categoryItems = toSelectItems(CATEGORIES)
 const colorItems = toSelectItems(COLORS)
 const seasonItems = toSelectItems(SEASONS)
-const occasionItems = toSelectItems(OCCASIONS)
 
 const isEdit = computed(() => Boolean(props.item?.id))
 const previewSrc = computed(() => localPreviewUrl.value || props.item?.image_url || '')
@@ -321,7 +313,6 @@ function resetForm() {
     form.category = props.item.category || 'other'
     form.color = props.item.color || 'black'
     form.season = props.item.season || 'all-season'
-    form.occasion = props.item.occasion || 'casual'
     form.brand = props.item.brand || ''
     form.size = props.item.size || ''
     form.description = props.item.description || ''
@@ -331,7 +322,6 @@ function resetForm() {
     form.category = 't-shirt'
     form.color = 'black'
     form.season = 'all-season'
-    form.occasion = 'casual'
     form.brand = ''
     form.size = ''
     form.description = ''
@@ -422,7 +412,6 @@ async function handleSubmit() {
   formData.append('category', form.category)
   formData.append('color', form.color)
   formData.append('season', form.season)
-  formData.append('occasion', form.occasion)
   formData.append('brand', form.brand.trim())
   formData.append('size', form.size.trim())
   formData.append('description', form.description.trim())

@@ -3,7 +3,11 @@
     <AppNavbar v-if="authStore.isAuthenticated" />
 
     <v-main>
-      <router-view />
+      <router-view v-slot="{ Component, route }">
+        <Transition name="dd-page" mode="out-in">
+          <component :is="Component" :key="route.path" />
+        </Transition>
+      </router-view>
     </v-main>
 
     <template v-if="authStore.isAuthenticated">

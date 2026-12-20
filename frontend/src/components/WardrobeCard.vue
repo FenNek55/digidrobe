@@ -2,9 +2,10 @@
   <v-card
     color="surface"
     class="dd-card dd-card-hover dd-border-subtle d-flex flex-column h-100 overflow-hidden cursor-pointer"
+    :class="{ 'dd-card-newly-added': isNew }"
     @click="$emit('view', item)"
   >
-    <div class="position-relative">
+    <div class="position-relative dd-card-media">
       <v-img
         :src="item.image_url"
         :alt="item.name"
@@ -25,12 +26,11 @@
         </template>
       </v-img>
 
-      <div class="position-absolute top-0 left-0 right-0 pa-2 d-flex align-center justify-space-between dd-image-gradient">
+      <div class="position-absolute top-0 left-0 right-0 pa-3 d-flex align-center justify-space-between dd-image-gradient">
         <v-chip
           size="small"
-          color="surface"
           variant="flat"
-          class="font-weight-medium text-high-emphasis"
+          class="dd-glass-pill font-weight-semibold"
         >
           {{ formatLabel(item.category) }}
         </v-chip>
@@ -39,26 +39,28 @@
           icon
           size="small"
           variant="flat"
-          color="surface"
+          class="dd-glass-pill"
           :loading="toggling"
           :aria-label="item.is_favorite ? 'Remove from favorites' : 'Add to favorites'"
-          @click.stop="$emit('toggle-favorite', item)"
+          @click.stop="onFavoriteClick"
         >
           <v-icon
+            :key="String(item.is_favorite)"
             :icon="item.is_favorite ? 'mdi-heart' : 'mdi-heart-outline'"
             :color="item.is_favorite ? 'error' : undefined"
+            :class="{ 'dd-heart-pop': item.is_favorite }"
             size="19"
           />
         </v-btn>
       </div>
     </div>
 
-    <v-card-text class="pa-3 pb-2 flex-grow-1 d-flex flex-column">
+    <v-card-text class="pa-4 pb-2 flex-grow-1 d-flex flex-column">
       <div class="text-subtitle-2 font-weight-semibold text-truncate mb-1">
         {{ item.name }}
       </div>
 
-      <div class="d-flex align-center flex-wrap ga-1 mb-2 text-caption text-medium-emphasis">
+      <div class="d-flex align-center flex-wrap ga-1 mb-3 text-caption text-medium-emphasis">
         <span class="d-inline-flex align-center ga-1 mr-1">
           <span
             class="dd-color-dot"
@@ -71,21 +73,19 @@
       </div>
 
       <div class="d-flex flex-wrap ga-1 mt-auto">
-        <v-chip size="x-small" variant="tonal" color="primary">
+        <v-chip size="x-small" variant="tonal" color="primary" class="font-weight-medium">
           {{ formatLabel(item.season) }}
-        </v-chip>
-        <v-chip size="x-small" variant="tonal" color="secondary">
-          {{ formatLabel(item.occasion) }}
         </v-chip>
       </div>
     </v-card-text>
 
-    <v-divider />
+    <v-divider class="mx-4 opacity-50" />
 
-    <v-card-actions class="px-2 py-1 justify-end ga-1" @click.stop>
+    <v-card-actions class="px-3 py-2 justify-end ga-1" @click.stop>
       <v-btn
         size="small"
         variant="text"
+        rounded="pill"
         prepend-icon="mdi-pencil-outline"
         @click="$emit('edit', item)"
       >
@@ -106,7 +106,7 @@
 <script setup>
 import { formatLabel, getColorSwatchStyle } from '@/constants/wardrobe'
 
-defineProps({
+const props = defineProps({
   item: {
     type: Object,
     required: true,
@@ -115,7 +115,15 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  isNew: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-defineEmits(['view', 'edit', 'delete', 'toggle-favorite'])
+const emit = defineEmits(['view', 'edit', 'delete', 'toggle-favorite'])
+
+function onFavoriteClick() {
+  emit('toggle-favorite', props.item)
+}
 </script>

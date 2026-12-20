@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
@@ -73,9 +73,20 @@ def init_db() -> None:
     from app.models import models as _models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    _migrate_drop_occasion_column()
 
     if settings.db_path.exists():
         try:
             os.chmod(settings.db_path, 0o600)
         except OSError:
             logger.debug("Could not chmod database file %s", settings.db_path)
+
+
+def _migrate_drop_occasion_column() -> None:
+    """Drop legacy occasion column/index from existing SQLite databases."""
+    with engine.begin() as conn:
+        cols = {row[1] for row in conn.execute(text("PRAGMA table_info(wardrobe_items)")).all()}
+        if "occasion" in cols:
+            logger.info("Migrating wardrobe_items: dropping legacy occasion column.")
+            conn.execute(text("DROP INDEX IF EXISTS ix_wardrobe_items_occasion"))
+            conn.execute(text("ALTER TABLE wardrobe_items DROP COLUMN occasion"))

@@ -19,6 +19,9 @@
         color="primary"
         size="large"
         variant="flat"
+        rounded="pill"
+        class="px-6"
+        elevation="2"
         prepend-icon="mdi-plus"
         @click="openCreateDialog"
       >
@@ -53,7 +56,12 @@
     </v-row>
 
     <!-- Wardrobe Grid -->
-    <v-row v-else-if="wardrobeStore.items.length">
+    <TransitionGroup
+      v-else-if="wardrobeStore.items.length"
+      name="dd-grid"
+      tag="div"
+      class="v-row"
+    >
       <v-col
         v-for="item in wardrobeStore.items"
         :key="item.id"
@@ -66,13 +74,14 @@
         <WardrobeCard
           :item="item"
           :toggling="Boolean(togglingIds[item.id])"
+          :is-new="newlyAddedId === item.id"
           @view="openViewDialog"
           @edit="openEditDialog"
           @delete="promptDelete"
           @toggle-favorite="handleToggleFavorite"
         />
       </v-col>
-    </v-row>
+    </TransitionGroup>
 
     <!-- Empty State: No Matching Filters -->
     <v-card
@@ -101,7 +110,7 @@
     <v-card
       v-else
       color="surface"
-      class="dd-card dd-border-subtle text-center py-14 px-6"
+      class="dd-card dd-glass dd-border-subtle dd-fade-up text-center py-14 px-6"
     >
       <div class="dd-empty-icon mb-4">
         <v-icon icon="mdi-hanger" color="primary" size="38" />
@@ -114,6 +123,8 @@
         color="primary"
         size="large"
         variant="flat"
+        rounded="pill"
+        class="px-6"
         prepend-icon="mdi-camera-plus-outline"
         @click="openCreateDialog"
       >
@@ -125,6 +136,7 @@
     <WardrobeItemDialog
       v-model="itemDialogOpen"
       :item="editingItem"
+      @saved="handleItemSaved"
     />
 
     <!-- Detail View Dialog -->
@@ -174,9 +186,6 @@
                 </v-chip>
                 <v-chip size="small" variant="tonal" color="primary">
                   {{ formatLabel(viewingItem.season) }}
-                </v-chip>
-                <v-chip size="small" variant="tonal" color="secondary">
-                  {{ formatLabel(viewingItem.occasion) }}
                 </v-chip>
               </div>
 
@@ -249,7 +258,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useWardrobeStore } from '@/stores/wardrobe'
 import { useUiStore } from '@/stores/ui'
 import { extractErrorMessage } from '@/api/client'
@@ -270,6 +279,8 @@ const deleteDialogOpen = ref(false)
 const deletingItem = ref(null)
 const deleting = ref(false)
 const togglingIds = reactive({})
+const newlyAddedId = ref(null)
+let newlyAddedTimer = null
 
 const deleteMessage = computed(() => {
   if (!deletingItem.value) return 'Are you sure you want to delete this item?'
@@ -297,6 +308,16 @@ function openCreateDialog() {
 function openEditDialog(item) {
   editingItem.value = item
   itemDialogOpen.value = true
+}
+
+function handleItemSaved(saved) {
+  if (!editingItem.value && saved?.id) {
+    newlyAddedId.value = saved.id
+    if (newlyAddedTimer) clearTimeout(newlyAddedTimer)
+    newlyAddedTimer = setTimeout(() => {
+      newlyAddedId.value = null
+    }, 2400)
+  }
 }
 
 function openViewDialog(item) {
@@ -356,5 +377,9 @@ async function confirmDelete() {
 
 onMounted(() => {
   loadItems()
+})
+
+onBeforeUnmount(() => {
+  if (newlyAddedTimer) clearTimeout(newlyAddedTimer)
 })
 </script>

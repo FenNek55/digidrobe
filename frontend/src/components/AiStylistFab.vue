@@ -2,17 +2,20 @@
   <div class="dd-ai-fab-wrapper">
     <v-tooltip text="Ask AI Stylist" location="left">
       <template #activator="{ props: tooltipProps }">
-        <v-btn
-          v-bind="tooltipProps"
-          color="primary"
-          size="x-large"
-          icon
-          class="dd-fab-btn"
-          aria-label="Ask AI Stylist"
-          @click="aiStore.openDialog()"
-        >
-          <v-icon icon="mdi-auto-fix" size="28" />
-        </v-btn>
+        <div class="position-relative d-inline-flex">
+          <span class="dd-fab-ring" aria-hidden="true" />
+          <v-btn
+            v-bind="tooltipProps"
+            size="64"
+            icon
+            variant="flat"
+            class="dd-fab-btn"
+            aria-label="Ask AI Stylist"
+            @click="aiStore.openDialog()"
+          >
+            <v-icon icon="mdi-auto-fix" size="28" color="white" class="dd-fab-icon" />
+          </v-btn>
+        </div>
       </template>
     </v-tooltip>
   </div>

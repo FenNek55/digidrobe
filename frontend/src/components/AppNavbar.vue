@@ -1,9 +1,8 @@
 <template>
   <v-app-bar
     elevation="0"
-    height="68"
-    color="surface"
-    class="border-b px-2 px-sm-4"
+    height="70"
+    class="dd-glass border-b px-2 px-sm-4"
   >
     <div class="dd-page-container d-flex align-center w-100">
       <v-app-bar-nav-icon
@@ -16,23 +15,25 @@
         to="/"
         class="d-flex align-center ga-2 text-decoration-none mr-4"
       >
-        <v-avatar color="primary" size="36" rounded="lg">
-          <v-icon icon="mdi-hanger" color="white" size="22" />
+        <v-avatar size="38" rounded="xl" class="dd-gradient-bg elevation-2">
+          <v-icon icon="mdi-hanger" color="white" size="21" />
         </v-avatar>
         <span class="text-h6 font-weight-bold text-high-emphasis tracking-tight">
           Digidrobe
         </span>
       </router-link>
 
-      <nav class="d-none d-md-flex align-center ga-1 ml-2" aria-label="Main navigation">
+      <nav class="d-none d-md-flex align-center ga-1 ml-3" aria-label="Main navigation">
         <v-btn
           v-for="link in navLinks"
           :key="link.to"
           :to="link.to"
           :prepend-icon="link.icon"
-          variant="text"
+          :variant="route.path === link.to ? 'tonal' : 'text'"
+          rounded="pill"
           :color="route.path === link.to ? 'primary' : undefined"
-          :class="route.path === link.to ? 'font-weight-semibold bg-surface-variant' : ''"
+          class="dd-nav-pill px-4"
+          :class="route.path === link.to ? 'font-weight-semibold' : ''"
           exact
         >
           {{ link.label }}
@@ -115,8 +116,8 @@
 
   <v-navigation-drawer v-model="drawer" temporary location="left" width="272">
     <div class="d-flex align-center ga-3 pa-4 border-b">
-      <v-avatar color="primary" size="38" rounded="lg">
-        <v-icon icon="mdi-hanger" color="white" size="22" />
+      <v-avatar size="38" rounded="xl" class="dd-gradient-bg">
+        <v-icon icon="mdi-hanger" color="white" size="21" />
       </v-avatar>
       <div>
         <div class="text-subtitle-1 font-weight-bold">Digidrobe</div>

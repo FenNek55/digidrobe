@@ -10,8 +10,8 @@
     <v-card color="surface" class="dd-card">
       <v-card-title class="d-flex align-center justify-space-between px-5 py-4 border-b">
         <div class="d-flex align-center ga-3">
-          <v-avatar color="primary" variant="tonal" size="38">
-            <v-icon icon="mdi-auto-fix" size="22" />
+          <v-avatar size="40" rounded="xl" class="dd-gradient-bg elevation-2">
+            <v-icon icon="mdi-auto-fix" size="21" color="white" />
           </v-avatar>
           <div>
             <div class="text-h6 font-weight-semibold leading-tight">AI Outfit Stylist</div>
@@ -110,17 +110,11 @@
         <!-- Loading State -->
         <div
           v-if="aiStore.generating"
-          class="d-flex flex-column align-center justify-center text-center py-12 px-4"
+          class="d-flex flex-column align-center justify-center text-center py-12 px-4 dd-fade-up"
         >
-          <v-progress-circular
-            indeterminate
-            color="primary"
-            size="64"
-            width="4"
-            class="mb-5"
-          >
-            <v-icon icon="mdi-auto-fix" color="primary" size="26" />
-          </v-progress-circular>
+          <div class="dd-ai-orb mb-6">
+            <v-icon icon="mdi-auto-fix" color="white" size="34" />
+          </div>
           <div class="text-h6 font-weight-semibold mb-2">
             Curating your outfit{{ includePreview ? ' & generating try-on preview' : '' }}...
           </div>
@@ -134,7 +128,7 @@
         </div>
 
         <!-- Result View -->
-        <div v-else-if="aiStore.activeOutfit">
+        <div v-else-if="aiStore.activeOutfit" class="dd-fade-up">
           <div class="d-flex flex-wrap align-start justify-space-between ga-3 mb-4">
             <div>
               <v-chip size="small" color="primary" variant="tonal" prepend-icon="mdi-creation-outline" class="mb-2">
@@ -347,8 +341,9 @@
               Cancel
             </v-btn>
             <v-btn
-              color="primary"
               variant="flat"
+              rounded="pill"
+              class="dd-gradient-btn px-6"
               prepend-icon="mdi-auto-fix"
               :loading="aiStore.generating"
               :disabled="!canSubmit"

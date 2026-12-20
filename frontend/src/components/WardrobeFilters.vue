@@ -1,5 +1,5 @@
 <template>
-  <v-card color="surface" class="dd-card dd-border-subtle pa-3 pa-sm-4 mb-5">
+  <v-card color="surface" class="dd-card dd-glass dd-border-subtle pa-3 pa-sm-4 mb-6">
     <div class="d-flex flex-wrap align-center ga-3">
       <v-text-field
         v-model="searchInput"
@@ -57,7 +57,7 @@
     <v-expand-transition>
       <div v-show="showFilterRow" class="pt-3 mt-3 border-t">
         <v-row dense align="center">
-          <v-col cols="6" sm="3" md="2" class="flex-grow-1">
+          <v-col cols="6" sm="4" class="flex-grow-1">
             <v-select
               v-model="filters.category"
               :items="categoryItems"
@@ -68,7 +68,7 @@
             />
           </v-col>
 
-          <v-col cols="6" sm="3" md="2" class="flex-grow-1">
+          <v-col cols="6" sm="4" class="flex-grow-1">
             <v-select
               v-model="filters.color"
               :items="colorItems"
@@ -99,22 +99,11 @@
             </v-select>
           </v-col>
 
-          <v-col cols="6" sm="3" md="2" class="flex-grow-1">
+          <v-col cols="12" sm="4" class="flex-grow-1">
             <v-select
               v-model="filters.season"
               :items="seasonItems"
               label="Season"
-              clearable
-              hide-details
-              @update:model-value="emitChange"
-            />
-          </v-col>
-
-          <v-col cols="6" sm="3" md="2" class="flex-grow-1">
-            <v-select
-              v-model="filters.occasion"
-              :items="occasionItems"
-              label="Occasion"
               clearable
               hide-details
               @update:model-value="emitChange"
@@ -156,7 +145,6 @@ import { useDisplay } from 'vuetify'
 import {
   CATEGORIES,
   COLORS,
-  OCCASIONS,
   SEASONS,
   SORT_OPTIONS,
   getColorSwatchStyle,
@@ -208,19 +196,11 @@ const seasonItems = computed(() => {
   return toSelectItems(source)
 })
 
-const occasionItems = computed(() => {
-  const source = props.availableFilters?.occasions?.length
-    ? props.availableFilters.occasions
-    : OCCASIONS
-  return toSelectItems(source)
-})
-
 const activeFilterCount = computed(() => {
   let count = 0
   if (props.filters.category) count += 1
   if (props.filters.color) count += 1
   if (props.filters.season) count += 1
-  if (props.filters.occasion) count += 1
   return count
 })
 

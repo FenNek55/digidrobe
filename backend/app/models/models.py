@@ -70,9 +70,6 @@ class WardrobeItem(Base):
     season: Mapped[str] = mapped_column(
         String(30), default="all-season", index=True, nullable=False
     )
-    occasion: Mapped[str] = mapped_column(
-        String(40), default="casual", index=True, nullable=False
-    )
     brand: Mapped[str | None] = mapped_column(String(80), nullable=True)
     size: Mapped[str | None] = mapped_column(String(30), nullable=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)

@@ -10,7 +10,7 @@
     <v-row>
       <!-- Photo Preview & Upload Column -->
       <v-col cols="12" md="6">
-        <v-card color="surface" class="dd-card dd-border-subtle pa-5">
+        <v-card color="surface" class="dd-card dd-glass dd-border-subtle pa-5">
           <input
             ref="fileInputRef"
             type="file"
@@ -118,7 +118,7 @@
 
       <!-- Tips & Privacy Column -->
       <v-col cols="12" md="6">
-        <v-card color="surface" class="dd-card dd-border-subtle pa-5 mb-4">
+        <v-card color="surface" class="dd-card dd-glass dd-border-subtle pa-5 mb-4">
           <div class="d-flex align-center ga-2 mb-4">
             <v-icon icon="mdi-lightbulb-on-outline" color="primary" />
             <h2 class="text-h6 font-weight-semibold">Tips for the best try-on results</h2>
@@ -147,8 +147,8 @@
 
         <v-card color="surface-variant" variant="tonal" class="dd-card pa-5">
           <div class="d-flex align-start ga-3">
-            <v-avatar color="primary" size="40">
-              <v-icon icon="mdi-shield-lock-outline" color="white" size="22" />
+            <v-avatar size="40" class="dd-gradient-bg">
+              <v-icon icon="mdi-shield-lock-outline" color="white" size="21" />
             </v-avatar>
             <div>
               <h3 class="text-subtitle-1 font-weight-semibold mb-1">Local &amp; private storage</h3>

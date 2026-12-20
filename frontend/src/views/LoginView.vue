@@ -1,17 +1,17 @@
 <template>
   <v-container class="fill-height d-flex align-center justify-center py-8 px-4" fluid>
     <div style="width: 100%; max-width: 440px;">
-      <div class="text-center mb-6">
-        <v-avatar color="primary" size="56" rounded="xl" class="mb-3 elevation-2">
-          <v-icon icon="mdi-hanger" color="white" size="32" />
+      <div class="text-center mb-6 dd-fade-up">
+        <v-avatar size="62" rounded="xl" class="dd-gradient-bg mb-3 elevation-3">
+          <v-icon icon="mdi-hanger" color="white" size="34" />
         </v-avatar>
-        <h1 class="text-h4 font-weight-bold text-high-emphasis">Digidrobe</h1>
+        <h1 class="text-h4 font-weight-bold text-high-emphasis tracking-tight">Digidrobe</h1>
         <p class="text-body-2 text-medium-emphasis mt-1">
           Your private digital wardrobe &amp; AI outfit stylist
         </p>
       </div>
 
-      <v-card color="surface" class="dd-card dd-border-subtle pa-2" elevation="2">
+      <v-card color="surface" class="dd-card dd-glass dd-border-subtle dd-fade-up pa-2">
         <v-tabs
           v-model="activeTab"
           color="primary"
@@ -63,10 +63,11 @@
 
                 <v-btn
                   type="submit"
-                  color="primary"
                   size="large"
                   block
                   variant="flat"
+                  rounded="pill"
+                  class="dd-gradient-btn"
                   :loading="authStore.loading"
                 >
                   Sign In
@@ -127,10 +128,11 @@
 
                 <v-btn
                   type="submit"
-                  color="primary"
                   size="large"
                   block
                   variant="flat"
+                  rounded="pill"
+                  class="dd-gradient-btn"
                   :loading="authStore.loading"
                 >
                   Create Account

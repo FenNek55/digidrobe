@@ -27,17 +27,6 @@ export const SEASONS = [
   'winter',
 ]
 
-export const OCCASIONS = [
-  'casual',
-  'smart-casual',
-  'business',
-  'formal',
-  'sport',
-  'party',
-  'streetwear',
-  'loungewear',
-]
-
 export const COLORS = [
   'black',
   'white',

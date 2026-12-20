@@ -29,17 +29,6 @@ SEASONS: list[str] = [
     "winter",
 ]
 
-OCCASIONS: list[str] = [
-    "casual",
-    "smart-casual",
-    "business",
-    "formal",
-    "sport",
-    "party",
-    "streetwear",
-    "loungewear",
-]
-
 COLORS: list[str] = [
     "black",
     "white",

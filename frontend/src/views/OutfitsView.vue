@@ -9,9 +9,10 @@
       </div>
 
       <v-btn
-        color="primary"
         size="large"
         variant="flat"
+        rounded="pill"
+        class="dd-gradient-btn px-6"
         prepend-icon="mdi-auto-fix"
         @click="aiStore.openDialog()"
       >
@@ -29,14 +30,19 @@
     </v-row>
 
     <!-- Outfits History Grid -->
-    <v-row v-else-if="aiStore.outfits.length">
+    <TransitionGroup
+      v-else-if="aiStore.outfits.length"
+      name="dd-grid"
+      tag="div"
+      class="v-row"
+    >
       <v-col
         v-for="outfit in aiStore.outfits"
         :key="outfit.id"
         cols="12"
         lg="6"
       >
-        <v-card color="surface" class="dd-card dd-border-subtle h-100 d-flex flex-column overflow-hidden">
+        <v-card color="surface" class="dd-card dd-card-hover dd-border-subtle h-100 d-flex flex-column overflow-hidden">
           <v-row no-gutters class="flex-grow-1">
             <!-- Preview Image -->
             <v-col
@@ -151,13 +157,13 @@
           </v-row>
         </v-card>
       </v-col>
-    </v-row>
+    </TransitionGroup>
 
     <!-- Empty State -->
     <v-card
       v-else
       color="surface"
-      class="dd-card dd-border-subtle text-center py-14 px-6"
+      class="dd-card dd-glass dd-border-subtle dd-fade-up text-center py-14 px-6"
     >
       <div class="dd-empty-icon mb-4">
         <v-icon icon="mdi-creation-outline" color="primary" size="38" />
