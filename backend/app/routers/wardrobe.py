@@ -1,0 +1,323 @@
+"""Wardrobe item CRUD, filtering, and favorite toggle routes."""
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
+from sqlalchemy import asc, desc, or_, select
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.deps import get_current_user, verify_csrf
+from app.core.security import utcnow
+from app.models.models import User, WardrobeItem
+from app.schemas.schemas import WardrobeFiltersOut, WardrobeItemOut, WardrobeListOut, item_to_out
+from app.services import storage
+
+router = APIRouter(prefix="/wardrobe", tags=["wardrobe"])
+
+
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _clean_required(value: str, field_name: str, max_len: int, lowercase: bool = False) -> str:
+    cleaned = value.strip()
+    if not cleaned:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{field_name} cannot be empty.",
+        )
+    if len(cleaned) > max_len:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{field_name} must be {max_len} characters or fewer.",
+        )
+    return cleaned.lower() if lowercase else cleaned
+
+
+def _clean_optional(value: str | None, field_name: str, max_len: int) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    if len(cleaned) > max_len:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"{field_name} must be {max_len} characters or fewer.",
+        )
+    return cleaned
+
+
+def _get_owned_item(db: Session, user_id: int, item_id: int) -> WardrobeItem:
+    item = db.execute(
+        select(WardrobeItem).where(
+            WardrobeItem.id == item_id,
+            WardrobeItem.user_id == user_id,
+        )
+    ).scalar_one_or_none()
+    if item is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Wardrobe item not found.",
+        )
+    return item
+
+
+def _build_filters(db: Session, user_id: int) -> WardrobeFiltersOut:
+    rows = db.execute(
+        select(
+            WardrobeItem.category,
+            WardrobeItem.color,
+            WardrobeItem.season,
+            WardrobeItem.occasion,
+        ).where(WardrobeItem.user_id == user_id)
+    ).all()
+    categories = sorted({r[0] for r in rows if r[0]})
+    colors = sorted({r[1] for r in rows if r[1]})
+    seasons = sorted({r[2] for r in rows if r[2]})
+    occasions = sorted({r[3] for r in rows if r[3]})
+    return WardrobeFiltersOut(
+        categories=categories,
+        colors=colors,
+        seasons=seasons,
+        occasions=occasions,
+    )
+
+
+@router.get("", response_model=WardrobeListOut)
+def list_wardrobe_items(
+    search: str | None = Query(default=None, max_length=120),
+    category: str | None = Query(default=None, max_length=40),
+    color: str | None = Query(default=None, max_length=40),
+    season: str | None = Query(default=None, max_length=30),
+    occasion: str | None = Query(default=None, max_length=40),
+    favorite: bool | None = Query(default=None),
+    sort: str = Query(default="newest"),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> WardrobeListOut:
+    """List the authenticated user's wardrobe items with search, filtering, and sorting."""
+    stmt = select(WardrobeItem).where(WardrobeItem.user_id == user.id)
+
+    if search and search.strip():
+        pattern = f"%{_escape_like(search.strip())}%"
+        stmt = stmt.where(
+            or_(
+                WardrobeItem.name.ilike(pattern, escape="\\"),
+                WardrobeItem.brand.ilike(pattern, escape="\\"),
+                WardrobeItem.description.ilike(pattern, escape="\\"),
+                WardrobeItem.category.ilike(pattern, escape="\\"),
+                WardrobeItem.color.ilike(pattern, escape="\\"),
+            )
+        )
+
+    if category and category.strip():
+        stmt = stmt.where(WardrobeItem.category == category.strip().lower())
+    if color and color.strip():
+        stmt = stmt.where(WardrobeItem.color == color.strip().lower())
+    if season and season.strip():
+        stmt = stmt.where(WardrobeItem.season == season.strip().lower())
+    if occasion and occasion.strip():
+        stmt = stmt.where(WardrobeItem.occasion == occasion.strip().lower())
+    if favorite is not None:
+        stmt = stmt.where(WardrobeItem.is_favorite.is_(favorite))
+
+    order_map = {
+        "newest": (desc(WardrobeItem.created_at), desc(WardrobeItem.id)),
+        "oldest": (asc(WardrobeItem.created_at), asc(WardrobeItem.id)),
+        "name_asc": (asc(WardrobeItem.name), asc(WardrobeItem.id)),
+        "name_desc": (desc(WardrobeItem.name), desc(WardrobeItem.id)),
+    }
+    order_clause = order_map.get(sort, order_map["newest"])
+    stmt = stmt.order_by(*order_clause)
+
+    items = db.execute(stmt).scalars().all()
+    filters = _build_filters(db, user.id)
+
+    return WardrobeListOut(
+        items=[item_to_out(item) for item in items],
+        total=len(items),
+        filters=filters,
+    )
+
+
+@router.post("", response_model=WardrobeItemOut, status_code=status.HTTP_201_CREATED)
+async def create_wardrobe_item(
+    name: str = Form(...),
+    category: str = Form(...),
+    color: str = Form(...),
+    season: str = Form("all-season"),
+    occasion: str = Form("casual"),
+    brand: str | None = Form(None),
+    size: str | None = Form(None),
+    description: str | None = Form(None),
+    is_favorite: bool = Form(False),
+    image: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    _csrf: None = Depends(verify_csrf),
+    db: Session = Depends(get_db),
+) -> WardrobeItemOut:
+    """Create a new wardrobe item with a validated, EXIF-stripped image."""
+    clean_name = _clean_required(name, "Name", 120)
+    clean_category = _clean_required(category, "Category", 40, lowercase=True)
+    clean_color = _clean_required(color, "Color", 40, lowercase=True)
+    clean_season = _clean_required(season, "Season", 30, lowercase=True)
+    clean_occasion = _clean_required(occasion, "Occasion", 40, lowercase=True)
+    clean_brand = _clean_optional(brand, "Brand", 80)
+    clean_size = _clean_optional(size, "Size", 30)
+    clean_description = _clean_optional(description, "Description", 2000)
+
+    try:
+        image_path = await storage.save_uploaded_image("wardrobe", user.id, image)
+    except storage.FileTooLargeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=str(exc),
+        ) from exc
+    except storage.InvalidImageError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    now = utcnow()
+    item = WardrobeItem(
+        user_id=user.id,
+        name=clean_name,
+        category=clean_category,
+        color=clean_color,
+        season=clean_season,
+        occasion=clean_occasion,
+        brand=clean_brand,
+        size=clean_size,
+        description=clean_description,
+        is_favorite=bool(is_favorite),
+        image_path=image_path,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(item)
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        storage.delete_stored_file(image_path)
+        raise
+
+    db.refresh(item)
+    return item_to_out(item)
+
+
+@router.get("/{item_id}", response_model=WardrobeItemOut)
+def get_wardrobe_item(
+    item_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> WardrobeItemOut:
+    """Fetch a single wardrobe item owned by the current user."""
+    item = _get_owned_item(db, user.id, item_id)
+    return item_to_out(item)
+
+
+@router.put("/{item_id}", response_model=WardrobeItemOut)
+async def update_wardrobe_item(
+    item_id: int,
+    name: str | None = Form(None),
+    category: str | None = Form(None),
+    color: str | None = Form(None),
+    season: str | None = Form(None),
+    occasion: str | None = Form(None),
+    brand: str | None = Form(None),
+    size: str | None = Form(None),
+    description: str | None = Form(None),
+    is_favorite: bool | None = Form(None),
+    image: UploadFile | None = File(None),
+    user: User = Depends(get_current_user),
+    _csrf: None = Depends(verify_csrf),
+    db: Session = Depends(get_db),
+) -> WardrobeItemOut:
+    """Update fields and/or replace the image of an existing wardrobe item."""
+    item = _get_owned_item(db, user.id, item_id)
+
+    if name is not None:
+        item.name = _clean_required(name, "Name", 120)
+    if category is not None:
+        item.category = _clean_required(category, "Category", 40, lowercase=True)
+    if color is not None:
+        item.color = _clean_required(color, "Color", 40, lowercase=True)
+    if season is not None:
+        item.season = _clean_required(season, "Season", 30, lowercase=True)
+    if occasion is not None:
+        item.occasion = _clean_required(occasion, "Occasion", 40, lowercase=True)
+    if brand is not None:
+        item.brand = _clean_optional(brand, "Brand", 80)
+    if size is not None:
+        item.size = _clean_optional(size, "Size", 30)
+    if description is not None:
+        item.description = _clean_optional(description, "Description", 2000)
+    if is_favorite is not None:
+        item.is_favorite = bool(is_favorite)
+
+    old_image_path: str | None = None
+    new_image_path: str | None = None
+    if image is not None and image.filename:
+        try:
+            new_image_path = await storage.save_uploaded_image("wardrobe", user.id, image)
+        except storage.FileTooLargeError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail=str(exc),
+            ) from exc
+        except storage.InvalidImageError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
+        old_image_path = item.image_path
+        item.image_path = new_image_path
+
+    item.updated_at = utcnow()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        if new_image_path:
+            storage.delete_stored_file(new_image_path)
+        raise
+
+    db.refresh(item)
+    if old_image_path and old_image_path != new_image_path:
+        storage.delete_stored_file(old_image_path)
+
+    return item_to_out(item)
+
+
+@router.patch("/{item_id}/favorite", response_model=WardrobeItemOut)
+def toggle_favorite(
+    item_id: int,
+    user: User = Depends(get_current_user),
+    _csrf: None = Depends(verify_csrf),
+    db: Session = Depends(get_db),
+) -> WardrobeItemOut:
+    """Toggle the favorite flag on a wardrobe item."""
+    item = _get_owned_item(db, user.id, item_id)
+    item.is_favorite = not item.is_favorite
+    item.updated_at = utcnow()
+    db.commit()
+    db.refresh(item)
+    return item_to_out(item)
+
+
+@router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_wardrobe_item(
+    item_id: int,
+    user: User = Depends(get_current_user),
+    _csrf: None = Depends(verify_csrf),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Delete a wardrobe item and remove its stored image file."""
+    item = _get_owned_item(db, user.id, item_id)
+    image_path = item.image_path
+    db.delete(item)
+    db.commit()
+    storage.delete_stored_file(image_path)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

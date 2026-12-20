@@ -1,0 +1,45 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: digidrobe-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATA_DIR: /data
+    volumes:
+      - ${HOST_DATA_DIR:-/root/digidrobe/data}:/data
+    networks:
+      - internal
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).read()",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: digidrobe-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      # Bind only on your local network (never port-forward this on your router).
+      # You can restrict further by setting APP_BIND_HOST to your Raspberry Pi's LAN IP.
+      - "${APP_BIND_HOST:-0.0.0.0}:${APP_PORT:-8080}:80"
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge
