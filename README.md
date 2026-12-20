@@ -11,7 +11,7 @@ Catalogue your clothes with photos and metadata, browse and filter your wardrobe
 ```
 Browser / Phone (Home LAN)
          │
-         ▼  http://<pi-ip>:8080
+         ▼  https://<pi-ip>  (HTTP :80 redirects to HTTPS :443)
 ┌─────────────────────────────┐
 │  frontend (Nginx + Vue 3 /  │  ← Static SPA + self-hosted MDI icons
 │  Vuetify 3)                 │  ← Same-origin reverse proxy for /api/
@@ -26,6 +26,7 @@ Browser / Phone (Home LAN)
               │
               ▼
     /root/digidrobe/data/     ← Bind-mounted host volume
+      ├── certs/                 (Persistent TLS cert & key for HTTPS)
       ├── db/digidrobe.db        (SQLite WAL mode, foreign keys ON)
       ├── uploads/wardrobe/      (Cleaned JPEG photos, UUID names)
       ├── uploads/physique/      (Private physique reference photo)
@@ -80,8 +81,9 @@ docker compose up -d --build
 
 The app will be available on your local network at:
 ```
-http://<raspberry-pi-ip>:8080
+https://<raspberry-pi-ip>
 ```
+Visiting `http://<raspberry-pi-ip>` (port `80`) automatically redirects to HTTPS (port `443`). On first startup, Digidrobe generates a persistent self-signed ECDSA TLS certificate in `/root/digidrobe/data/certs/` using the SANs from `TLS_SAN_IPS` and `TLS_SAN_DOMAINS`. You can accept the browser warning once on your devices — or replace `server.crt` / `server.key` with locally trusted `mkcert` certificates for zero browser warnings.
 
 First build on a Raspberry Pi takes a few minutes while Python wheels and the Vite frontend compile. Subsequent starts are fast.
 
@@ -115,9 +117,10 @@ tar -czf digidrobe-backup-$(date +%F).tar.gz /root/digidrobe/data
 
 Even though Digidrobe is intended strictly for a trusted local network:
 
-- **Do NOT port-forward** port `8080` to the public internet or expose the Pi directly.
-- **Backend is not exposed** to the host — only Nginx listens on `APP_PORT`.
-- **Auth & Sessions**: Argon2id password hashing; opaque random session tokens stored as SHA-256 hashes in SQLite (`HttpOnly`, `SameSite=Lax` cookies).
+- **Do NOT port-forward** ports `80` or `443` to the public internet or expose the Pi directly.
+- **Backend is not exposed** to the host — only Nginx listens on `APP_HTTP_PORT` (`80`, redirects to HTTPS) and `APP_HTTPS_PORT` (`443`).
+- **HTTPS Enforced**: All HTTP traffic redirects `301` to HTTPS with HSTS enabled and `COOKIE_SECURE=true` by default.
+- **Auth & Sessions**: Argon2id password hashing; opaque random session tokens stored as SHA-256 hashes in SQLite (`HttpOnly`, `Secure`, `SameSite=Lax` cookies).
 - **CSRF Protection**: Per-session CSRF tokens verified in constant time (`X-CSRF-Token`) on all state-changing requests.
 - **Strict Ownership Isolation**: Every wardrobe item, physique photo, outfit, and file download verifies ownership against the authenticated user.
 - **Safe File Handling**: All uploaded images are decoded and re-encoded via Pillow (rejecting spoofed/corrupt files, enforcing size & pixel limits, and stripping EXIF/GPS metadata), saved under UUID filenames, and resolved safely against `DATA_DIR` to prevent path traversal.
@@ -125,8 +128,6 @@ Even though Digidrobe is intended strictly for a trusted local network:
 - **Secrets Management**: All keys and settings live in `.env` (git-ignored). The Gemini API key is never sent to the frontend.
 - **Content Security Policy & Security Headers**: Configured in Nginx (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`, strict CSP).
 - **Note on AI Privacy**: When you request an outfit suggestion with a virtual try-on preview, your selected garment photos and physique photo are sent to the Google AI Studio API over HTTPS to generate the preview, then discarded from the request.
-
-If you later put Digidrobe behind a local HTTPS reverse proxy (e.g., Caddy or Traefik with local certs), set `COOKIE_SECURE=true` in `.env`.
 
 ---
 

@@ -33,10 +33,16 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    environment:
+      TLS_SAN_IPS: ${TLS_SAN_IPS:-}
+      TLS_SAN_DOMAINS: ${TLS_SAN_DOMAINS:-digidrobe.local,raspberrypi.local}
+    volumes:
+      - ${HOST_DATA_DIR:-/root/digidrobe/data}/certs:/etc/nginx/certs
     ports:
-      # Bind only on your local network (never port-forward this on your router).
-      # You can restrict further by setting APP_BIND_HOST to your Raspberry Pi's LAN IP.
-      - "${APP_BIND_HOST:-0.0.0.0}:${APP_PORT:-8080}:80"
+      # Bind only on your local network (never port-forward these on your router).
+      # Port 80 automatically redirects all HTTP requests to HTTPS on port 443.
+      - "${APP_BIND_HOST:-0.0.0.0}:${APP_HTTP_PORT:-80}:80"
+      - "${APP_BIND_HOST:-0.0.0.0}:${APP_HTTPS_PORT:-443}:443"
     networks:
       - internal
 
