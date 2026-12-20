@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 
 MAX_SELECTED_ITEMS = 8
 MAX_PREVIEW_GARMENT_IMAGES = 6
+MAX_AI_IMAGE_DIM = 1024
 
 
 class AiNotConfiguredError(Exception):
@@ -255,3 +256,73 @@ def generate_outfit_suggestion(
         "preview_image_path": preview_image_path,
         "preview_warning": preview_warning,
     }
+
+
+def enhance_garment_photo(
+    source_image: Image.Image,
+    *,
+    name: str = "",
+    category: str = "",
+    color: str = "",
+) -> Image.Image | None:
+    """Transform a raw camera garment photo into a clean e-commerce studio product photo.
+
+    Returns a sanitized PIL Image on success, or None if enhancement is disabled,
+    unconfigured, or fails (callers should fall back to saving the original image).
+    """
+    if not settings.ENABLE_GARMENT_PHOTO_ENHANCEMENT or not settings.GEMINI_API_KEY.strip():
+        return None
+
+    working = source_image.convert("RGB")
+    working.thumbnail((MAX_AI_IMAGE_DIM, MAX_AI_IMAGE_DIM), Image.Resampling.LANCZOS)
+
+    details: list[str] = []
+    if color:
+        details.append(f"color: {color}")
+    if category:
+        details.append(f"category: {category}")
+    if name:
+        details.append(f"item: {name}")
+    context_line = f" Garment info ({', '.join(details)})." if details else ""
+
+    enhance_prompt = (
+        "Transform the clothing item in this photo into a crisp, high-resolution, professional "
+        "e-commerce studio product photograph suitable for a luxury online fashion store."
+        f"{context_line} "
+        "Requirements: "
+        "1) Faithfully preserve the exact garment design, silhouette, cut, fabric texture, stitching, "
+        "patterns, prints, original brand logos/graphics, hardware, zippers, buttons, and true color. "
+        "2) Present the item cleanly straightened with creases smoothly steamed in a neat flat-lay "
+        "or invisible ghost-mannequin product shot, centered with balanced margins so nothing is cropped. "
+        "3) Place it on a uniform, seamless light neutral studio background (#F6F7F9 soft off-white) "
+        "with soft, diffused commercial studio lighting and a subtle, realistic contact shadow underneath. "
+        "4) Completely remove hands, people, clutter, hangers, beds, floors, messy backgrounds, and harsh shadows. "
+        "5) Do not add any extra props, watermarks, price tags, captions, or new text."
+    )
+
+    try:
+        client = genai.Client(api_key=settings.GEMINI_API_KEY.strip())
+        response = client.models.generate_content(
+            model=settings.GEMINI_IMAGE_MODEL,
+            contents=[enhance_prompt, working],
+            config=types.GenerateContentConfig(
+                response_modalities=["IMAGE", "TEXT"],
+                image_config=types.ImageConfig(aspect_ratio="3:4"),
+            ),
+        )
+        image_bytes = _extract_inline_image_bytes(response)
+        if not image_bytes:
+            logger.warning("Gemini garment enhancement returned no inline image.")
+            return None
+        return storage.validate_image_bytes(image_bytes)
+    except storage.InvalidImageError:
+        logger.warning("Gemini garment enhancement returned invalid image bytes.")
+        return None
+    except Exception:
+        logger.exception("Gemini garment photo enhancement failed; falling back to original.")
+        return None
+    finally:
+        try:
+            working.close()
+        except Exception:
+            pass

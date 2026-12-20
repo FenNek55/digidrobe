@@ -199,11 +199,52 @@
                 label="Mark as favorite"
                 hide-details
                 inset
+                class="mb-2"
               />
+
+              <v-card
+                v-if="!isEdit || selectedFile"
+                color="surface-variant"
+                variant="tonal"
+                class="pa-3 mt-2"
+                rounded="lg"
+              >
+                <v-switch
+                  v-model="form.enhance_photo"
+                  color="primary"
+                  inset
+                  hide-details
+                  :disabled="saving"
+                >
+                  <template #label>
+                    <div>
+                      <div class="text-body-2 font-weight-semibold d-flex align-center ga-1">
+                        <v-icon icon="mdi-auto-fix" size="16" color="primary" />
+                        <span>Studio photo polish (AI)</span>
+                      </div>
+                      <div class="text-caption text-medium-emphasis">
+                        Turns rough camera photos into clean online-store product shots
+                      </div>
+                    </div>
+                  </template>
+                </v-switch>
+              </v-card>
             </v-col>
           </v-row>
         </v-form>
       </v-card-text>
+
+      <v-expand-transition>
+        <div v-if="isPolishing" class="px-5 py-3 border-t bg-surface-variant">
+          <div class="d-flex align-center ga-3 mb-2">
+            <v-progress-circular indeterminate color="primary" size="20" width="2" />
+            <span class="text-caption font-weight-semibold text-primary">
+              Polishing your photo into a studio product shot... (~10–20s)
+            </span>
+          </div>
+          <v-progress-linear indeterminate rounded height="4" color="primary" />
+        </div>
+      </v-expand-transition>
 
       <v-divider />
 
@@ -216,11 +257,18 @@
           variant="flat"
           rounded="pill"
           class="px-5"
+          :class="{ 'dd-gradient-btn': isPolishing }"
           :loading="saving"
-          prepend-icon="mdi-content-save-outline"
+          :prepend-icon="isPolishing ? 'mdi-auto-fix' : 'mdi-content-save-outline'"
           @click="handleSubmit"
         >
-          {{ isEdit ? 'Save Changes' : 'Add to Wardrobe' }}
+          {{
+            isPolishing
+              ? 'Polishing photo...'
+              : isEdit
+                ? 'Save Changes'
+                : 'Add to Wardrobe'
+          }}
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -277,6 +325,7 @@ const form = reactive({
   size: '',
   description: '',
   is_favorite: false,
+  enhance_photo: true,
 })
 
 const categoryItems = toSelectItems(CATEGORIES)
@@ -284,6 +333,9 @@ const colorItems = toSelectItems(COLORS)
 const seasonItems = toSelectItems(SEASONS)
 
 const isEdit = computed(() => Boolean(props.item?.id))
+const isPolishing = computed(
+  () => saving.value && Boolean(selectedFile.value) && Boolean(form.enhance_photo),
+)
 const previewSrc = computed(() => localPreviewUrl.value || props.item?.image_url || '')
 
 const rules = {
@@ -317,6 +369,7 @@ function resetForm() {
     form.size = props.item.size || ''
     form.description = props.item.description || ''
     form.is_favorite = Boolean(props.item.is_favorite)
+    form.enhance_photo = true
   } else {
     form.name = ''
     form.category = 't-shirt'
@@ -326,6 +379,7 @@ function resetForm() {
     form.size = ''
     form.description = ''
     form.is_favorite = false
+    form.enhance_photo = true
   }
 
   if (fileInputRef.value) {
@@ -418,6 +472,7 @@ async function handleSubmit() {
   formData.append('is_favorite', form.is_favorite ? 'true' : 'false')
   if (selectedFile.value) {
     formData.append('image', selectedFile.value)
+    formData.append('enhance_photo', form.enhance_photo ? 'true' : 'false')
   }
 
   saving.value = true

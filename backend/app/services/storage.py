@@ -129,30 +129,52 @@ async def _read_upload_bounded(upload: UploadFile, max_bytes: int) -> bytes:
     return b"".join(chunks)
 
 
+def validate_image_bytes(raw_bytes: bytes) -> Image.Image:
+    """Validate raw image bytes with Pillow and return a clean, EXIF-stripped RGB image."""
+    return _validate_and_load_bytes(raw_bytes)
+
+
+async def load_uploaded_image(upload: UploadFile) -> Image.Image:
+    """Read, validate, EXIF-strip, and return an uploaded image as a clean RGB PIL Image."""
+    if upload.content_type and not upload.content_type.lower().startswith("image/"):
+        raise InvalidImageError("Only image files are allowed.")
+
+    raw_bytes = await _read_upload_bounded(upload, settings.max_upload_bytes)
+    return _validate_and_load_bytes(raw_bytes)
+
+
+def save_pil_image(kind: str, user_id: int, img: Image.Image, quality: int = 90) -> str:
+    """Save a clean RGB PIL image as a UUID-named JPEG under uploads/{kind}/{user_id}/."""
+    if kind not in ALLOWED_KINDS:
+        raise ValueError(f"Unsupported upload kind: {kind}")
+
+    working = _to_clean_rgb(img)
+    try:
+        working.thumbnail((MAX_IMAGE_DIMENSION, MAX_IMAGE_DIMENSION), Image.Resampling.LANCZOS)
+        relative_path = f"uploads/{kind}/{int(user_id)}/{uuid4().hex}.jpg"
+        target_path = resolve_safe_path(relative_path)
+        _ensure_dir(target_path.parent)
+
+        buffer = BytesIO()
+        working.save(buffer, format="JPEG", quality=quality, optimize=True)
+    finally:
+        working.close()
+
+    target_path.write_bytes(buffer.getvalue())
+    _set_file_mode(target_path, 0o600)
+    return relative_path
+
+
 async def save_uploaded_image(kind: str, user_id: int, upload: UploadFile) -> str:
     """Validate, EXIF-strip, re-encode as JPEG, and persist an uploaded image."""
     if kind not in ALLOWED_KINDS:
         raise ValueError(f"Unsupported upload kind: {kind}")
 
-    if upload.content_type and not upload.content_type.lower().startswith("image/"):
-        raise InvalidImageError("Only image files are allowed.")
-
-    raw_bytes = await _read_upload_bounded(upload, settings.max_upload_bytes)
-    clean_img = _validate_and_load_bytes(raw_bytes)
-
-    relative_path = f"uploads/{kind}/{int(user_id)}/{uuid4().hex}.jpg"
-    target_path = resolve_safe_path(relative_path)
-    _ensure_dir(target_path.parent)
-
-    buffer = BytesIO()
+    clean_img = await load_uploaded_image(upload)
     try:
-        clean_img.save(buffer, format="JPEG", quality=88, optimize=True)
+        return save_pil_image(kind, user_id, clean_img, quality=88)
     finally:
         clean_img.close()
-
-    target_path.write_bytes(buffer.getvalue())
-    _set_file_mode(target_path, 0o600)
-    return relative_path
 
 
 def save_generated_image(user_id: int, raw_bytes: bytes) -> str:

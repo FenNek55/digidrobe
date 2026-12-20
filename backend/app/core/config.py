@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_TEXT_MODEL: str = "gemini-2.5-flash"
     GEMINI_IMAGE_MODEL: str = "gemini-2.5-flash-image"
+    ENABLE_GARMENT_PHOTO_ENHANCEMENT: bool = True
     SESSION_TTL_HOURS: int = 168
     COOKIE_SECURE: bool = False
     COOKIE_NAME: str = "digidrobe_session"

@@ -3,13 +3,15 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import asc, desc, or_, select
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.deps import get_current_user, verify_csrf
 from app.core.security import utcnow
 from app.models.models import User, WardrobeItem
 from app.schemas.schemas import WardrobeFiltersOut, WardrobeItemOut, WardrobeListOut, item_to_out
-from app.services import storage
+from app.services import ai_stylist, storage
 
 router = APIRouter(prefix="/wardrobe", tags=["wardrobe"])
 
@@ -134,6 +136,45 @@ def list_wardrobe_items(
     )
 
 
+async def _process_and_store_wardrobe_image(
+    user_id: int,
+    upload: UploadFile,
+    *,
+    enhance_photo: bool,
+    name: str,
+    category: str,
+    color: str,
+) -> str:
+    """Validate an uploaded garment photo, optionally polish via Gemini, and persist it."""
+    clean_img = await storage.load_uploaded_image(upload)
+    enhanced_img = None
+    try:
+        if (
+            enhance_photo
+            and settings.ENABLE_GARMENT_PHOTO_ENHANCEMENT
+            and settings.GEMINI_API_KEY.strip()
+        ):
+            enhanced_img = await run_in_threadpool(
+                ai_stylist.enhance_garment_photo,
+                clean_img,
+                name=name,
+                category=category,
+                color=color,
+            )
+        target_img = enhanced_img if enhanced_img is not None else clean_img
+        return storage.save_pil_image("wardrobe", user_id, target_img, quality=90)
+    finally:
+        if enhanced_img is not None:
+            try:
+                enhanced_img.close()
+            except Exception:
+                pass
+        try:
+            clean_img.close()
+        except Exception:
+            pass
+
+
 @router.post("", response_model=WardrobeItemOut, status_code=status.HTTP_201_CREATED)
 async def create_wardrobe_item(
     name: str = Form(...),
@@ -144,12 +185,13 @@ async def create_wardrobe_item(
     size: str | None = Form(None),
     description: str | None = Form(None),
     is_favorite: bool = Form(False),
+    enhance_photo: bool = Form(True),
     image: UploadFile = File(...),
     user: User = Depends(get_current_user),
     _csrf: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> WardrobeItemOut:
-    """Create a new wardrobe item with a validated, EXIF-stripped image."""
+    """Create a new wardrobe item with a validated, optionally AI-polished studio image."""
     clean_name = _clean_required(name, "Name", 120)
     clean_category = _clean_required(category, "Category", 40, lowercase=True)
     clean_color = _clean_required(color, "Color", 40, lowercase=True)
@@ -159,7 +201,14 @@ async def create_wardrobe_item(
     clean_description = _clean_optional(description, "Description", 2000)
 
     try:
-        image_path = await storage.save_uploaded_image("wardrobe", user.id, image)
+        image_path = await _process_and_store_wardrobe_image(
+            user.id,
+            image,
+            enhance_photo=bool(enhance_photo),
+            name=clean_name,
+            category=clean_category,
+            color=clean_color,
+        )
     except storage.FileTooLargeError as exc:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -220,6 +269,7 @@ async def update_wardrobe_item(
     size: str | None = Form(None),
     description: str | None = Form(None),
     is_favorite: bool | None = Form(None),
+    enhance_photo: bool = Form(True),
     image: UploadFile | None = File(None),
     user: User = Depends(get_current_user),
     _csrf: None = Depends(verify_csrf),
@@ -249,7 +299,14 @@ async def update_wardrobe_item(
     new_image_path: str | None = None
     if image is not None and image.filename:
         try:
-            new_image_path = await storage.save_uploaded_image("wardrobe", user.id, image)
+            new_image_path = await _process_and_store_wardrobe_image(
+                user.id,
+                image,
+                enhance_photo=bool(enhance_photo),
+                name=item.name,
+                category=item.category,
+                color=item.color,
+            )
         except storage.FileTooLargeError as exc:
             raise HTTPException(
                 status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
