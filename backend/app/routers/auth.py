@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from sqlalchemy import or_, select
+from sqlalchemy import delete, desc, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -30,7 +30,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 def _set_session_cookie(response: Response, raw_token: str) -> None:
     response.set_cookie(
-        key=settings.COOKIE_NAME,
+        key=settings.effective_cookie_name,
         value=raw_token,
         httponly=True,
         samesite="lax",
@@ -42,7 +42,7 @@ def _set_session_cookie(response: Response, raw_token: str) -> None:
 
 def _clear_session_cookie(response: Response) -> None:
     response.delete_cookie(
-        key=settings.COOKIE_NAME,
+        key=settings.effective_cookie_name,
         path="/",
         httponly=True,
         samesite="lax",
@@ -52,6 +52,23 @@ def _clear_session_cookie(response: Response) -> None:
 
 def _create_session(db: Session, user: User, request: Request) -> tuple[str, UserSession]:
     now = utcnow()
+    # Prune expired sessions for this user and cap active concurrent sessions.
+    db.execute(
+        delete(UserSession).where(
+            UserSession.user_id == user.id,
+            UserSession.expires_at <= now,
+        )
+    )
+    max_sessions = max(1, settings.MAX_SESSIONS_PER_USER)
+    existing_ids = db.execute(
+        select(UserSession.id)
+        .where(UserSession.user_id == user.id)
+        .order_by(desc(UserSession.created_at), desc(UserSession.id))
+    ).scalars().all()
+    if len(existing_ids) >= max_sessions:
+        to_remove = existing_ids[max_sessions - 1 :]
+        db.execute(delete(UserSession).where(UserSession.id.in_(to_remove)))
+
     raw_token = generate_token()
     csrf_token = generate_token()
     user_agent = request.headers.get("user-agent")
@@ -74,10 +91,10 @@ def _create_session(db: Session, user: User, request: Request) -> tuple[str, Use
     return raw_token, user_session
 
 
-def _enforce_auth_rate_limit(request: Request, action: str) -> None:
+def _enforce_auth_rate_limit(request: Request, action: str, identifier: str | None = None) -> None:
     ip = get_client_ip(request)
     if not auth_rate_limiter.check(
-        key=f"auth:{action}:{ip}",
+        key=f"auth:{action}:ip:{ip}",
         limit=settings.AUTH_RATE_LIMIT_PER_MINUTE,
         window_seconds=60,
     ):
@@ -85,6 +102,16 @@ def _enforce_auth_rate_limit(request: Request, action: str) -> None:
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many authentication attempts. Please wait a minute and try again.",
         )
+    if identifier:
+        if not auth_rate_limiter.check(
+            key=f"auth:{action}:acct:{identifier}",
+            limit=settings.AUTH_RATE_LIMIT_PER_MINUTE,
+            window_seconds=60,
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many authentication attempts for this account. Please wait a minute and try again.",
+            )
 
 
 @router.post("/register", response_model=AuthResponse, status_code=status.HTTP_201_CREATED)
@@ -155,7 +182,7 @@ def login(
     db: Session = Depends(get_db),
 ) -> AuthResponse:
     """Authenticate using username or email and password."""
-    _enforce_auth_rate_limit(request, "login")
+    _enforce_auth_rate_limit(request, "login", identifier=payload.identifier)
 
     user = db.execute(
         select(User).where(

@@ -131,3 +131,4 @@ class RateLimiter:
 
 auth_rate_limiter = RateLimiter()
 ai_rate_limiter = RateLimiter()
+garment_enhance_rate_limiter = RateLimiter()

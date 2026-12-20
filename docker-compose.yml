@@ -12,6 +12,15 @@ services:
       - ${HOST_DATA_DIR:-/root/digidrobe/data}:/data
     networks:
       - internal
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid,nodev
+    mem_limit: 512m
+    pids_limit: 128
     healthcheck:
       test:
         [
@@ -34,17 +43,29 @@ services:
       backend:
         condition: service_healthy
     environment:
-      TLS_SAN_IPS: ${TLS_SAN_IPS:-}
+      TLS_SAN_IPS: ${TLS_SAN_IPS:-192.168.1.21}
       TLS_SAN_DOMAINS: ${TLS_SAN_DOMAINS:-digidrobe.local,raspberrypi.local}
     volumes:
       - ${HOST_DATA_DIR:-/root/digidrobe/data}/certs:/etc/nginx/certs
     ports:
       # Bind only on your local network (never port-forward these on your router).
-      # Port 80 automatically redirects all HTTP requests to HTTPS on port 443.
+      # Port 80 automatically redirects allowed hosts from HTTP to HTTPS on port 443.
       - "${APP_BIND_HOST:-0.0.0.0}:${APP_HTTP_PORT:-80}:80"
       - "${APP_BIND_HOST:-0.0.0.0}:${APP_HTTPS_PORT:-443}:443"
     networks:
       - internal
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - NET_BIND_SERVICE
+      - DAC_OVERRIDE
+    mem_limit: 256m
+    pids_limit: 128
 
 networks:
   internal:

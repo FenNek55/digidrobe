@@ -1,18 +1,21 @@
 """Wardrobe item CRUD, filtering, and favorite toggle routes."""
 
+import logging
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
-from sqlalchemy import asc, desc, or_, select
+from sqlalchemy import asc, desc, func, or_, select
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.deps import get_current_user, verify_csrf
-from app.core.security import utcnow
+from app.core.security import garment_enhance_rate_limiter, utcnow
 from app.models.models import User, WardrobeItem
 from app.schemas.schemas import WardrobeFiltersOut, WardrobeItemOut, WardrobeListOut, item_to_out
 from app.services import ai_stylist, storage
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/wardrobe", tags=["wardrobe"])
 
 
@@ -154,13 +157,23 @@ async def _process_and_store_wardrobe_image(
             and settings.ENABLE_GARMENT_PHOTO_ENHANCEMENT
             and settings.GEMINI_API_KEY.strip()
         ):
-            enhanced_img = await run_in_threadpool(
-                ai_stylist.enhance_garment_photo,
-                clean_img,
-                name=name,
-                category=category,
-                color=color,
-            )
+            if garment_enhance_rate_limiter.check(
+                key=f"enhance:{user_id}",
+                limit=settings.GARMENT_ENHANCE_RATE_LIMIT_PER_HOUR,
+                window_seconds=3600,
+            ):
+                enhanced_img = await run_in_threadpool(
+                    ai_stylist.enhance_garment_photo,
+                    clean_img,
+                    name=name,
+                    category=category,
+                    color=color,
+                )
+            else:
+                logger.warning(
+                    "Garment photo enhancement rate limit reached for user_id=%d; saving original image.",
+                    user_id,
+                )
         target_img = enhanced_img if enhanced_img is not None else clean_img
         return storage.save_pil_image("wardrobe", user_id, target_img, quality=90)
     finally:
@@ -192,6 +205,15 @@ async def create_wardrobe_item(
     db: Session = Depends(get_db),
 ) -> WardrobeItemOut:
     """Create a new wardrobe item with a validated, optionally AI-polished studio image."""
+    current_count = db.execute(
+        select(func.count(WardrobeItem.id)).where(WardrobeItem.user_id == user.id)
+    ).scalar_one()
+    if int(current_count or 0) >= settings.MAX_WARDROBE_ITEMS_PER_USER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Wardrobe item limit reached ({settings.MAX_WARDROBE_ITEMS_PER_USER}).",
+        )
+
     clean_name = _clean_required(name, "Name", 120)
     clean_category = _clean_required(category, "Category", 40, lowercase=True)
     clean_color = _clean_required(color, "Color", 40, lowercase=True)

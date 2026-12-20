@@ -43,6 +43,7 @@ def _safe_file_response(
         headers={
             "Cache-Control": cache_control,
             "X-Content-Type-Options": "nosniff",
+            "Cross-Origin-Resource-Policy": "same-origin",
         },
     )
 

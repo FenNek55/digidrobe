@@ -23,7 +23,19 @@ class Settings(BaseSettings):
     REGISTRATION_INVITE_CODE: str = ""
     MAX_UPLOAD_MB: int = 10
     AI_RATE_LIMIT_PER_HOUR: int = 20
+    GARMENT_ENHANCE_RATE_LIMIT_PER_HOUR: int = 30
     AUTH_RATE_LIMIT_PER_MINUTE: int = 10
+    MAX_WARDROBE_ITEMS_PER_USER: int = 500
+    MAX_SESSIONS_PER_USER: int = 10
+    DEBUG_DOCS: bool = False
+
+    @property
+    def effective_cookie_name(self) -> str:
+        """Use the __Host- cookie prefix whenever COOKIE_SECURE is enabled."""
+        base = self.COOKIE_NAME.strip()
+        if self.COOKIE_SECURE:
+            return base if base.startswith("__Host-") else f"__Host-{base}"
+        return base.removeprefix("__Host-")
 
     @property
     def data_path(self) -> Path:

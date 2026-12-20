@@ -62,18 +62,35 @@ def get_db() -> Generator[Session, None, None]:
 
 def init_db() -> None:
     """Create required storage directories and initialize database schema."""
-    _ensure_dir(settings.data_path)
-    _ensure_dir(settings.db_dir)
-    _ensure_dir(settings.uploads_dir)
-    _ensure_dir(settings.uploads_dir / "wardrobe")
-    _ensure_dir(settings.uploads_dir / "physique")
-    _ensure_dir(settings.generated_dir)
+    try:
+        _ensure_dir(settings.data_path)
+        _ensure_dir(settings.db_dir)
+        _ensure_dir(settings.uploads_dir)
+        _ensure_dir(settings.uploads_dir / "wardrobe")
+        _ensure_dir(settings.uploads_dir / "physique")
+        _ensure_dir(settings.generated_dir)
+    except PermissionError:
+        logger.error(
+            "Permission denied initializing data directory %s. "
+            "The backend runs as non-root UID/GID 1000:1000; on the host run: "
+            "sudo chown -R 1000:1000 <HOST_DATA_DIR>/db <HOST_DATA_DIR>/uploads <HOST_DATA_DIR>/generated",
+            settings.data_path,
+        )
+        raise
 
     # Import models so metadata is fully populated before create_all.
     from app.models import models as _models  # noqa: F401
 
-    Base.metadata.create_all(bind=engine)
-    _migrate_drop_occasion_column()
+    try:
+        Base.metadata.create_all(bind=engine)
+        _migrate_drop_occasion_column()
+    except PermissionError:
+        logger.error(
+            "Permission denied writing SQLite database %s. "
+            "On the host run: sudo chown -R 1000:1000 <HOST_DATA_DIR>/db",
+            settings.db_path,
+        )
+        raise
 
     if settings.db_path.exists():
         try:

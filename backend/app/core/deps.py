@@ -17,7 +17,7 @@ def get_current_session(
     db: Session = Depends(get_db),
 ) -> UserSession:
     """Resolve and validate the active session from the HttpOnly cookie."""
-    raw_token = request.cookies.get(settings.COOKIE_NAME)
+    raw_token = request.cookies.get(settings.effective_cookie_name)
     if not raw_token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

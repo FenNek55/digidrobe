@@ -13,15 +13,21 @@ RUN apt-get update \
         libpng16-16 \
     && rm -rf /var/lib/apt/lists/*
 
+RUN groupadd --gid 1000 digidrobe \
+    && useradd --uid 1000 --gid 1000 --no-create-home --shell /usr/sbin/nologin digidrobe
+
 WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app ./app
+COPY --chown=1000:1000 app ./app
 
 RUN mkdir -p /data/db /data/uploads/wardrobe /data/uploads/physique /data/generated \
+    && chown -R 1000:1000 /app /data \
     && chmod 700 /data /data/db /data/uploads /data/uploads/wardrobe /data/uploads/physique /data/generated
+
+USER 1000:1000
 
 EXPOSE 8000
 

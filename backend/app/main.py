@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy import delete
 
+from app.core.config import settings
 from app.core.database import SessionLocal, init_db
 from app.core.security import utcnow
 from app.models.models import UserSession
@@ -40,8 +41,8 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 app = FastAPI(
     title="Digidrobe API",
     version="1.0.0",
-    docs_url="/api/docs",
-    openapi_url="/api/openapi.json",
+    docs_url="/api/docs" if settings.DEBUG_DOCS else None,
+    openapi_url="/api/openapi.json" if settings.DEBUG_DOCS else None,
     redoc_url=None,
     lifespan=lifespan,
 )
@@ -55,6 +56,8 @@ async def add_security_headers(
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
     return response
 
 
