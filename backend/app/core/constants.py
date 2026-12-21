@@ -16,6 +16,7 @@ CATEGORIES: list[str] = [
     "sneakers",
     "boots",
     "accessory",
+    "jewelry",
     "hat",
     "bag",
     "other",
@@ -44,5 +45,7 @@ COLORS: list[str] = [
     "orange",
     "pink",
     "purple",
+    "gold",
+    "silver",
     "multicolor",
 ]

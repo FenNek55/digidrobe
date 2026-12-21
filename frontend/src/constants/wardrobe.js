@@ -14,6 +14,7 @@ export const CATEGORIES = [
   'sneakers',
   'boots',
   'accessory',
+  'jewelry',
   'hat',
   'bag',
   'other',
@@ -42,6 +43,8 @@ export const COLORS = [
   'orange',
   'pink',
   'purple',
+  'gold',
+  'silver',
   'multicolor',
 ]
 
@@ -60,6 +63,8 @@ export const COLOR_HEX_MAP = {
   orange: '#D97736',
   pink: '#D882A3',
   purple: '#7B5EA7',
+  gold: 'linear-gradient(135deg, #F5D76E 0%, #D4AF37 50%, #9E7B1B 100%)',
+  silver: 'linear-gradient(135deg, #F0F3F5 0%, #C0C6CC 50%, #8E959C 100%)',
   multicolor: 'conic-gradient(#E26D5C, #E2BE42, #2E7D5B, #3B74B5, #7B5EA7, #E26D5C)',
 }
 
@@ -99,7 +104,7 @@ export function formatLabel(value) {
 export function getColorSwatchStyle(color) {
   const key = String(color || '').toLowerCase()
   const value = COLOR_HEX_MAP[key] || '#9AA0A6'
-  return value.startsWith('conic-gradient')
+  return value.includes('gradient(')
     ? { backgroundImage: value }
     : { backgroundColor: value }
 }
