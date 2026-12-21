@@ -205,8 +205,8 @@
               <v-card
                 v-if="!isEdit || selectedFile"
                 color="surface-variant"
-                variant="tonal"
-                class="pa-3 mt-2"
+                variant="flat"
+                class="dd-inset-card pa-3 mt-2"
                 rounded="lg"
               >
                 <v-switch

@@ -145,7 +145,7 @@
           </v-list>
         </v-card>
 
-        <v-card color="surface-variant" variant="tonal" class="dd-card pa-5">
+        <v-card color="surface-variant" variant="flat" class="dd-card dd-inset-card pa-5">
           <div class="d-flex align-start ga-3">
             <v-avatar size="40" class="dd-gradient-bg">
               <v-icon icon="mdi-shield-lock-outline" color="white" size="21" />

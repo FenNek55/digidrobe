@@ -68,7 +68,7 @@
               aria-label="Account menu"
             >
               <v-avatar color="primary" size="32" class="mr-sm-2">
-                <span class="text-caption font-weight-bold text-white">
+                <span class="text-caption font-weight-bold">
                   {{ authStore.initials }}
                 </span>
               </v-avatar>

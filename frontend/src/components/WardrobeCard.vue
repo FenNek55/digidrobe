@@ -3,7 +3,12 @@
     color="surface"
     class="dd-card dd-card-hover dd-border-subtle d-flex flex-column h-100 overflow-hidden cursor-pointer"
     :class="{ 'dd-card-newly-added': isNew }"
+    tabindex="0"
+    role="button"
+    :aria-label="`View details for ${item.name}`"
     @click="$emit('view', item)"
+    @keydown.enter.self="$emit('view', item)"
+    @keydown.space.self.prevent="$emit('view', item)"
   >
     <div class="position-relative dd-card-media">
       <v-img

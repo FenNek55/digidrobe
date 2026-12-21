@@ -4,7 +4,7 @@
   --dd-radius-control: 14px;
   --dd-transition: 240ms cubic-bezier(0.22, 1, 0.36, 1);
   --dd-spring: 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  --dd-ai-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
+  --dd-ai-gradient: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%);
   --dd-shadow-soft: 0 10px 30px -12px rgba(15, 23, 42, 0.1), 0 2px 8px -2px rgba(15, 23, 42, 0.05);
   --dd-shadow-lift: 0 22px 44px -16px rgba(79, 70, 229, 0.2), 0 8px 20px -8px rgba(15, 23, 42, 0.1);
 }
@@ -254,7 +254,27 @@ body {
 }
 
 .dd-border-subtle {
-  border: 1px solid rgba(var(--v-border-color), 0.1);
+  border: 1px solid rgba(var(--v-border-color), 0.12);
+}
+
+.v-theme--dark .dd-border-subtle {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.dd-inset-card {
+  background-color: rgb(var(--v-theme-surface-variant)) !important;
+  color: rgb(var(--v-theme-on-surface-variant)) !important;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: none !important;
+}
+
+.v-theme--dark .dd-inset-card {
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+:is(a, button, [role="button"], [tabindex="0"]):focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
 }
 
 .dd-nav-pill {

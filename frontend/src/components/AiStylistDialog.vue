@@ -182,7 +182,7 @@
 
             <!-- Styling Notes & Proposed Items -->
             <v-col cols="12" :md="aiStore.activeOutfit.preview_image_url ? 7 : 12">
-              <v-card color="surface-variant" variant="tonal" class="dd-card pa-4 mb-4">
+              <v-card color="surface-variant" variant="flat" class="dd-card dd-inset-card pa-4 mb-4">
                 <div class="text-overline font-weight-bold text-primary mb-1">
                   Styling Notes
                 </div>
@@ -266,7 +266,7 @@
             </div>
           </div>
 
-          <v-card color="surface-variant" variant="tonal" class="dd-card px-4 py-3">
+          <v-card color="surface-variant" variant="flat" class="dd-card dd-inset-card px-4 py-3">
             <v-switch
               v-model="includePreview"
               color="primary"
