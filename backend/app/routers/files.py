@@ -79,7 +79,7 @@ def get_wardrobe_file(
     return _safe_file_response(
         item.image_path,
         media_type="image/jpeg",
-        cache_control="private, max-age=3600",
+        cache_control="private, max-age=604800, immutable",
     )
 
 
@@ -104,5 +104,5 @@ def get_outfit_preview_file(
     return _safe_file_response(
         outfit.preview_image_path,
         media_type="image/png",
-        cache_control="private, max-age=3600",
+        cache_control="private, max-age=604800, immutable",
     )

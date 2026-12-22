@@ -6,7 +6,7 @@ import logging
 
 from fastapi import FastAPI, Request, Response, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import delete
+from sqlalchemy import delete, text
 
 from app.core.config import settings
 from app.core.database import SessionLocal, init_db
@@ -72,7 +72,9 @@ async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSON
 
 @app.get("/api/health", tags=["health"])
 def health_check() -> dict[str, str]:
-    """Liveness endpoint for container healthchecks."""
+    """Liveness endpoint for container healthchecks (also keeps SQLite warm)."""
+    with SessionLocal() as db:
+        db.execute(text("SELECT 1"))
     return {"status": "ok"}
 
 
