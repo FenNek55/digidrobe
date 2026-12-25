@@ -127,6 +127,7 @@ class AiStatusOut(BaseModel):
 class AiSuggestRequest(BaseModel):
     prompt: str = Field(min_length=3, max_length=1000)
     include_preview: bool = True
+    plain_background: bool = False
 
     @field_validator("prompt")
     @classmethod

@@ -87,6 +87,7 @@ async def suggest_outfit(
             list(wardrobe_items),
             payload.prompt,
             payload.include_preview,
+            payload.plain_background,
         )
     except ai_stylist.AiNotConfiguredError as exc:
         raise HTTPException(

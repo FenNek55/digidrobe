@@ -33,12 +33,13 @@ export const useAiStore = defineStore('ai', () => {
     }
   }
 
-  async function suggestOutfit({ prompt, include_preview }) {
+  async function suggestOutfit({ prompt, include_preview, plain_background = false }) {
     generating.value = true
     try {
       const { data } = await apiClient.post('/ai/suggest', {
         prompt: prompt.trim(),
         include_preview: Boolean(include_preview),
+        plain_background: Boolean(plain_background),
       })
       activeOutfit.value = data
       outfits.value = [data, ...outfits.value.filter((o) => o.id !== data.id)]

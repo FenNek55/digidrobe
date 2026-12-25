@@ -113,6 +113,7 @@ def generate_outfit_suggestion(
     wardrobe_items: list[WardrobeItem],
     prompt: str,
     include_preview: bool = True,
+    plain_background: bool = False,
 ) -> dict[str, Any]:
     """Select an outfit from the user's wardrobe and optionally render a try-on preview."""
     if not settings.GEMINI_API_KEY.strip():
@@ -216,30 +217,49 @@ def generate_outfit_suggestion(
                     )
                 else:
                     garment_list_text = "\n".join(garment_descriptions)
-                    scene_setting = (plan.scene_setting or "").strip()
-                    if not scene_setting:
-                        scene_setting = (
-                            "A realistic, tasteful real-world location and ambient lighting "
-                            "that naturally matches the outfit's style and occasion."
+                    if plain_background:
+                        tryon_prompt = (
+                            "Generate a photorealistic full-body studio lookbook fashion photograph of the exact "
+                            "person from reference photo 1 on a plain white background.\n\n"
+                            "Requirements:\n"
+                            "1) Identity preservation: Strictly preserve the exact person's facial features, likeness, "
+                            "expression structure, skin tone, hairstyle, and natural body proportions from reference photo 1.\n"
+                            "2) Plain white studio background: Completely remove the original background, floor, and "
+                            "surroundings from reference photo 1 and place the person on a clean, seamless, uniform "
+                            "pure white studio backdrop (#FFFFFF) with soft, even commercial studio lighting and a "
+                            "subtle, natural contact shadow beneath their feet. Do not include any room furniture, "
+                            "scenery, or props.\n"
+                            "3) Wardrobe accuracy: Dress the person accurately in the selected garments shown in the "
+                            f"following wardrobe reference photos:\n{garment_list_text}\n\n"
+                            f"Styling direction: {plan.image_prompt or styling_notes}\n"
+                            "Ensure faithful garment colors, textures, cuts, logos, patterns, and natural fabric drape. "
+                            "Do not add text, labels, frames, or watermarks."
                         )
-                    tryon_prompt = (
-                        "Generate a photorealistic full-body lifestyle fashion photograph of the exact person "
-                        "from reference photo 1 in a new setting that matches the occasion.\n\n"
-                        "Requirements:\n"
-                        "1) Identity preservation: Strictly preserve the exact person's facial features, likeness, "
-                        "expression structure, skin tone, hairstyle, and natural body proportions from reference photo 1.\n"
-                        "2) Complete scene & background change: Completely replace the original background, floor, "
-                        "and environment from reference photo 1 with the following setting:\n"
-                        f"   {scene_setting}\n"
-                        "   Adapt the person's natural, confident stance, framing, lighting, color temperature, and "
-                        "ground shadows so they blend seamlessly into the new scene (natural DSLR photography, "
-                        "authentic depth of field, no pasted-on cutout look).\n"
-                        "3) Wardrobe accuracy: Dress the person accurately in the selected garments shown in the "
-                        f"following wardrobe reference photos:\n{garment_list_text}\n\n"
-                        f"Styling direction: {plan.image_prompt or styling_notes}\n"
-                        "Ensure faithful garment colors, textures, cuts, logos, patterns, natural fabric drape, "
-                        "and scene-matched lighting. Do not add text, labels, frames, or watermarks."
-                    )
+                    else:
+                        scene_setting = (plan.scene_setting or "").strip()
+                        if not scene_setting:
+                            scene_setting = (
+                                "A realistic, tasteful real-world location and ambient lighting "
+                                "that naturally matches the outfit's style and occasion."
+                            )
+                        tryon_prompt = (
+                            "Generate a photorealistic full-body lifestyle fashion photograph of the exact person "
+                            "from reference photo 1 in a new setting that matches the occasion.\n\n"
+                            "Requirements:\n"
+                            "1) Identity preservation: Strictly preserve the exact person's facial features, likeness, "
+                            "expression structure, skin tone, hairstyle, and natural body proportions from reference photo 1.\n"
+                            "2) Complete scene & background change: Completely replace the original background, floor, "
+                            "and environment from reference photo 1 with the following setting:\n"
+                            f"   {scene_setting}\n"
+                            "   Adapt the person's natural, confident stance, framing, lighting, color temperature, and "
+                            "ground shadows so they blend seamlessly into the new scene (natural DSLR photography, "
+                            "authentic depth of field, no pasted-on cutout look).\n"
+                            "3) Wardrobe accuracy: Dress the person accurately in the selected garments shown in the "
+                            f"following wardrobe reference photos:\n{garment_list_text}\n\n"
+                            f"Styling direction: {plan.image_prompt or styling_notes}\n"
+                            "Ensure faithful garment colors, textures, cuts, logos, patterns, natural fabric drape, "
+                            "and scene-matched lighting. Do not add text, labels, frames, or watermarks."
+                        )
 
                     contents: list[Any] = [tryon_prompt, physique_img, *garment_images]
                     image_response = client.models.generate_content(

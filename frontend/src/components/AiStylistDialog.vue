@@ -289,6 +289,33 @@
                 </div>
               </template>
             </v-switch>
+
+            <v-expand-transition>
+              <div v-if="includePreview && hasPhysiquePhoto" class="pt-3 mt-3 border-t">
+                <v-switch
+                  v-model="plainBackground"
+                  color="primary"
+                  inset
+                  hide-details
+                  :disabled="!canSubmitBase"
+                >
+                  <template #label>
+                    <div>
+                      <div class="text-body-2 font-weight-semibold">
+                        Plain white background
+                      </div>
+                      <div class="text-caption text-medium-emphasis">
+                        {{
+                          plainBackground
+                            ? 'Renders a clean studio lookbook shot on a pure white backdrop.'
+                            : 'Off: places you in a realistic setting matching the occasion.'
+                        }}
+                      </div>
+                    </div>
+                  </template>
+                </v-switch>
+              </div>
+            </v-expand-transition>
           </v-card>
         </div>
       </v-card-text>
@@ -378,6 +405,7 @@ const uiStore = useUiStore()
 
 const prompt = ref('')
 const includePreview = ref(false)
+const plainBackground = ref(false)
 const errorMessage = ref('')
 
 const statusLoaded = computed(() => Boolean(aiStore.status))
@@ -454,6 +482,9 @@ async function generateOutfit() {
     await aiStore.suggestOutfit({
       prompt: prompt.value,
       include_preview: includePreview.value && hasPhysiquePhoto.value,
+      plain_background: Boolean(
+        includePreview.value && hasPhysiquePhoto.value && plainBackground.value,
+      ),
     })
     uiStore.showSuccess('Outfit curated and saved!')
   } catch (err) {
