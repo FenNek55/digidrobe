@@ -164,7 +164,7 @@ def delete_outfit(
     _csrf: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Delete a saved outfit suggestion and its generated preview image."""
+    """Delete a saved outfit suggestion DB record while keeping its preview archived on disk."""
     outfit = db.execute(
         select(OutfitSuggestion).where(
             OutfitSuggestion.id == outfit_id,
@@ -177,8 +177,6 @@ def delete_outfit(
             detail="Outfit suggestion not found.",
         )
 
-    preview_path = outfit.preview_image_path
     db.delete(outfit)
     db.commit()
-    storage.delete_stored_file(preview_path)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

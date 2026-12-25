@@ -317,7 +317,6 @@ async def update_wardrobe_item(
     if is_favorite is not None:
         item.is_favorite = bool(is_favorite)
 
-    old_image_path: str | None = None
     new_image_path: str | None = None
     if image is not None and image.filename:
         try:
@@ -339,7 +338,6 @@ async def update_wardrobe_item(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=str(exc),
             ) from exc
-        old_image_path = item.image_path
         item.image_path = new_image_path
 
     item.updated_at = utcnow()
@@ -352,9 +350,6 @@ async def update_wardrobe_item(
         raise
 
     db.refresh(item)
-    if old_image_path and old_image_path != new_image_path:
-        storage.delete_stored_file(old_image_path)
-
     return item_to_out(item)
 
 
@@ -381,10 +376,8 @@ def delete_wardrobe_item(
     _csrf: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
 ) -> Response:
-    """Delete a wardrobe item and remove its stored image file."""
+    """Delete a wardrobe item DB record while keeping its image archived on disk."""
     item = _get_owned_item(db, user.id, item_id)
-    image_path = item.image_path
     db.delete(item)
     db.commit()
-    storage.delete_stored_file(image_path)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
