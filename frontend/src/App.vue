@@ -1,8 +1,17 @@
 <template>
   <v-app>
+    <!-- Native status-bar spacer ONLY when running as an installed standalone PWA with a top notch/island -->
+    <v-system-bar
+      v-if="pwaStore.isStandalone && pwaStore.safeAreaTop > 0"
+      :height="pwaStore.safeAreaTop"
+      color="surface"
+      elevation="0"
+      class="dd-pwa-statusbar pa-0"
+    />
+
     <AppNavbar v-if="authStore.isAuthenticated" />
 
-    <v-main class="dd-main">
+    <v-main>
       <router-view v-slot="{ Component, route }">
         <Transition name="dd-page" mode="out-in">
           <component :is="Component" :key="route.path" />
@@ -44,10 +53,12 @@
 <script setup>
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
+import { usePwaStore } from '@/stores/pwa'
 import AppNavbar from '@/components/AppNavbar.vue'
 import AiStylistFab from '@/components/AiStylistFab.vue'
 import AiStylistDialog from '@/components/AiStylistDialog.vue'
 
 const authStore = useAuthStore()
 const uiStore = useUiStore()
+const pwaStore = usePwaStore()
 </script>

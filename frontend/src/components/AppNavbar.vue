@@ -2,7 +2,7 @@
   <v-app-bar
     elevation="0"
     height="70"
-    class="dd-app-bar dd-glass border-b px-2 px-sm-4"
+    class="dd-glass border-b px-2 px-sm-4"
   >
     <div class="dd-page-container d-flex align-center w-100">
       <v-app-bar-nav-icon

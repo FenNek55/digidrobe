@@ -18,78 +18,53 @@ body {
   overflow-x: hidden;
 }
 
-/* iOS / notched phone safe-area support (iPhone 12+, Dynamic Island, home bar) */
-.v-app-bar.dd-app-bar {
-  height: calc(70px + env(safe-area-inset-top, 0px)) !important;
-  padding-top: env(safe-area-inset-top, 0px) !important;
-  padding-left: max(8px, env(safe-area-inset-left, 0px)) !important;
-  padding-right: max(8px, env(safe-area-inset-right, 0px)) !important;
+/* Standalone installed PWA safe-area rules (inactive in normal phone/desktop browsers) */
+:root {
+  --dd-pwa-safe-top: 0px;
+  --dd-pwa-safe-bottom: 0px;
 }
 
-@media (min-width: 600px) {
-  .v-app-bar.dd-app-bar {
-    padding-left: max(16px, env(safe-area-inset-left, 0px)) !important;
-    padding-right: max(16px, env(safe-area-inset-right, 0px)) !important;
-  }
+html.dd-pwa,
+html.dd-pwa body {
+  overscroll-behavior-y: none;
 }
 
-.v-main.dd-main {
-  padding-top: calc(var(--v-layout-top, 0px) + env(safe-area-inset-top, 0px)) !important;
-  padding-left: env(safe-area-inset-left, 0px) !important;
-  padding-right: env(safe-area-inset-right, 0px) !important;
-  min-height: 100dvh;
+html.dd-pwa .dd-pwa-statusbar {
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
 }
 
-.v-navigation-drawer.dd-mobile-drawer {
-  top: 0 !important;
-  height: 100dvh !important;
-  padding-top: env(safe-area-inset-top, 0px) !important;
-  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+.v-theme--light .dd-pwa-statusbar {
+  background-color: rgba(255, 255, 255, 0.78) !important;
 }
 
-.v-dialog--fullscreen > .v-overlay__content {
-  height: 100dvh !important;
-  max-height: 100dvh !important;
+.v-theme--dark .dd-pwa-statusbar {
+  background-color: rgba(17, 24, 39, 0.76) !important;
 }
 
-.v-dialog--fullscreen > .v-overlay__content > .v-card {
+html.dd-pwa .dd-mobile-drawer {
+  padding-bottom: var(--dd-pwa-safe-bottom, 0px);
+}
+
+html.dd-pwa .v-dialog--fullscreen > .v-overlay__content > .v-card {
   border-radius: 0 !important;
-  padding-top: env(safe-area-inset-top, 0px) !important;
-  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
-  padding-left: env(safe-area-inset-left, 0px) !important;
-  padding-right: env(safe-area-inset-right, 0px) !important;
+  padding-top: var(--dd-pwa-safe-top, 0px) !important;
+  padding-bottom: var(--dd-pwa-safe-bottom, 0px) !important;
 }
 
-.dd-snackbar .v-snackbar__wrapper {
-  margin-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+html.dd-pwa .dd-snackbar .v-snackbar__wrapper {
+  margin-bottom: calc(12px + var(--dd-pwa-safe-bottom, 0px)) !important;
 }
 
-.dd-page-container {
-  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+html.dd-pwa .dd-page-container {
+  padding-bottom: calc(64px + var(--dd-pwa-safe-bottom, 0px));
 }
 
-@media (display-mode: standalone) {
-  html,
-  body {
-    overscroll-behavior-y: none;
-  }
-
-  .v-btn,
-  .v-chip,
-  .v-tab {
-    -webkit-user-select: none;
-    user-select: none;
-  }
-}
-
-/* Prevent iOS Safari from auto-zooming the viewport when tapping inputs */
-@media (max-width: 600px) {
-  .v-field__input,
-  input,
-  textarea,
-  select {
-    font-size: 16px !important;
-  }
+html.dd-pwa .v-btn,
+html.dd-pwa .v-chip,
+html.dd-pwa .v-tab {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .v-application {
