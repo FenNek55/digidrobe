@@ -18,46 +18,10 @@ body {
   overflow-x: hidden;
 }
 
-/* Standalone installed PWA safe-area rules (inactive in normal phone/desktop browsers) */
-:root {
-  --dd-pwa-safe-top: 0px;
-  --dd-pwa-safe-bottom: 0px;
-}
-
+/* Standalone installed PWA native touch polish */
 html.dd-pwa,
 html.dd-pwa body {
   overscroll-behavior-y: none;
-}
-
-html.dd-pwa .dd-pwa-statusbar {
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-}
-
-.v-theme--light .dd-pwa-statusbar {
-  background-color: rgba(255, 255, 255, 0.78) !important;
-}
-
-.v-theme--dark .dd-pwa-statusbar {
-  background-color: rgba(17, 24, 39, 0.76) !important;
-}
-
-html.dd-pwa .dd-mobile-drawer {
-  padding-bottom: var(--dd-pwa-safe-bottom, 0px);
-}
-
-html.dd-pwa .v-dialog--fullscreen > .v-overlay__content > .v-card {
-  border-radius: 0 !important;
-  padding-top: var(--dd-pwa-safe-top, 0px) !important;
-  padding-bottom: var(--dd-pwa-safe-bottom, 0px) !important;
-}
-
-html.dd-pwa .dd-snackbar .v-snackbar__wrapper {
-  margin-bottom: calc(12px + var(--dd-pwa-safe-bottom, 0px)) !important;
-}
-
-html.dd-pwa .dd-page-container {
-  padding-bottom: calc(64px + var(--dd-pwa-safe-bottom, 0px));
 }
 
 html.dd-pwa .v-btn,
@@ -243,6 +207,7 @@ html.dd-pwa .v-tab {
 
 .dd-fab-btn {
   position: relative;
+  border-radius: 50% !important;
   background: var(--dd-ai-gradient) !important;
   background-size: 220% 220% !important;
   color: #ffffff !important;

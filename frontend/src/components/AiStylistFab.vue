@@ -8,6 +8,7 @@
             v-bind="tooltipProps"
             size="64"
             icon
+            rounded="circle"
             variant="flat"
             class="dd-fab-btn"
             aria-label="Ask AI Stylist"
@@ -30,7 +31,7 @@ const aiStore = useAiStore()
 <style scoped>
 .dd-ai-fab-wrapper {
   position: fixed;
-  bottom: calc(24px + var(--dd-pwa-safe-bottom, 0px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   right: 24px;
   z-index: 1000;
 }
