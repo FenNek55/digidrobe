@@ -2,7 +2,7 @@
   <v-app>
     <AppNavbar v-if="authStore.isAuthenticated" />
 
-    <v-main>
+    <v-main class="dd-main">
       <router-view v-slot="{ Component, route }">
         <Transition name="dd-page" mode="out-in">
           <component :is="Component" :key="route.path" />
@@ -22,6 +22,7 @@
       location="bottom center"
       rounded="pill"
       elevation="4"
+      class="dd-snackbar"
     >
       <div class="d-flex align-center ga-2">
         <v-icon :icon="uiStore.snackbar.icon" size="20" />
