@@ -104,6 +104,16 @@ class WardrobeItemOut(BaseModel):
     updated_at: datetime
 
 
+class GarmentAnalysisOut(BaseModel):
+    name: str
+    category: str
+    color: str
+    season: str
+    brand: str
+    size: str
+    description: str
+
+
 class WardrobeFiltersOut(BaseModel):
     categories: list[str]
     colors: list[str]

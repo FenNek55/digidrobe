@@ -11,6 +11,7 @@ from PIL import Image
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
+from app.core.constants import CATEGORIES, COLORS, SEASONS
 from app.models.models import User, WardrobeItem
 from app.services import storage
 
@@ -19,6 +20,87 @@ logger = logging.getLogger(__name__)
 MAX_SELECTED_ITEMS = 8
 MAX_PREVIEW_GARMENT_IMAGES = 6
 MAX_AI_IMAGE_DIM = 1024
+MAX_ANALYZE_IMAGE_DIM = 768
+
+_CATEGORY_SYNONYMS: dict[str, str] = {
+    "tee": "t-shirt",
+    "tshirt": "t-shirt",
+    "polo": "shirt",
+    "blouse": "shirt",
+    "button-down": "shirt",
+    "pullover": "sweater",
+    "jumper": "sweater",
+    "cardigan": "sweater",
+    "knitwear": "sweater",
+    "sweatshirt": "hoodie",
+    "blazer": "jacket",
+    "windbreaker": "jacket",
+    "trench": "coat",
+    "parka": "coat",
+    "overcoat": "coat",
+    "trousers": "pants",
+    "chinos": "pants",
+    "slacks": "pants",
+    "sweatpants": "pants",
+    "joggers": "pants",
+    "denim": "jeans",
+    "trainers": "sneakers",
+    "loafers": "shoes",
+    "heels": "shoes",
+    "sandals": "shoes",
+    "necklace": "jewelry",
+    "ring": "jewelry",
+    "earrings": "jewelry",
+    "bracelet": "jewelry",
+    "watch": "jewelry",
+    "jewellery": "jewelry",
+    "cap": "hat",
+    "beanie": "hat",
+    "backpack": "bag",
+    "handbag": "bag",
+    "tote": "bag",
+    "purse": "bag",
+    "belt": "accessory",
+    "scarf": "accessory",
+    "sunglasses": "accessory",
+    "tie": "accessory",
+}
+
+_COLOR_SYNONYMS: dict[str, str] = {
+    "grey": "gray",
+    "charcoal": "gray",
+    "slate": "gray",
+    "ivory": "white",
+    "off-white": "white",
+    "cream": "beige",
+    "tan": "beige",
+    "khaki": "beige",
+    "sand": "beige",
+    "camel": "brown",
+    "burgundy": "red",
+    "maroon": "red",
+    "crimson": "red",
+    "teal": "blue",
+    "cyan": "blue",
+    "turquoise": "blue",
+    "denim": "blue",
+    "indigo": "navy",
+    "sage": "green",
+    "emerald": "green",
+    "mint": "green",
+    "forestgreen": "green",
+    "lavender": "purple",
+    "violet": "purple",
+    "lilac": "purple",
+    "coral": "pink",
+    "rose": "pink",
+    "magenta": "pink",
+    "mustard": "yellow",
+    "rust": "orange",
+    "golden": "gold",
+    "metallic": "silver",
+    "patterned": "multicolor",
+}
 
 
 class AiNotConfiguredError(Exception):
@@ -371,3 +453,107 @@ def enhance_garment_photo(
             working.close()
         except Exception:
             pass
+
+
+class GarmentMetadataPlan(BaseModel):
+    """Structured schema for Gemini garment photo metadata prefill."""
+
+    name: str = Field(
+        description="Concise, clean retail-style garment title (2 to 6 words, e.g. 'Olive Corduroy Overshirt')."
+    )
+    category: str = Field(
+        description=f"Best matching category from: {', '.join(CATEGORIES)}."
+    )
+    color: str = Field(
+        description=f"Dominant color from: {', '.join(COLORS)}."
+    )
+    season: str = Field(
+        description=f"Best matching season suitability from: {', '.join(SEASONS)}."
+    )
+    brand: str = Field(
+        default="",
+        description="Brand name ONLY if clearly readable on a tag or logo; otherwise empty string.",
+    )
+    size: str = Field(
+        default="",
+        description="Garment size ONLY if clearly readable on a label; otherwise empty string.",
+    )
+    description: str = Field(
+        default="",
+        description="One concise sentence noting fabric/material appearance, fit/cut, and key visual details.",
+    )
+
+
+def analyze_garment_metadata(source_image: Image.Image) -> dict[str, str]:
+    """Inspect a garment photo with Gemini vision and return normalized metadata fields."""
+    if not settings.GEMINI_API_KEY.strip():
+        raise AiNotConfiguredError("Gemini API key is not configured on the server.")
+
+    working = source_image.convert("RGB")
+    working.thumbnail((MAX_ANALYZE_IMAGE_DIM, MAX_ANALYZE_IMAGE_DIM), Image.Resampling.LANCZOS)
+
+    analyze_prompt = (
+        "Analyze the main clothing item, footwear, jewelry, or fashion accessory shown in this photo "
+        "and extract structured wardrobe catalog metadata.\n"
+        f"- Allowed category values: {', '.join(CATEGORIES)}\n"
+        f"- Allowed color values: {', '.join(COLORS)}\n"
+        f"- Allowed season values: {', '.join(SEASONS)}\n"
+        "Rules:\n"
+        "1) Pick the single closest allowed value for category, color, and season.\n"
+        "2) Write a natural, appealing 2-6 word item name (include color or material + garment type).\n"
+        "3) Only populate brand or size if you can genuinely see/read them in the image; never guess.\n"
+        "4) Keep description to one short, helpful sentence about fabric texture, cut, pattern, or details."
+    )
+
+    try:
+        client = genai.Client(api_key=settings.GEMINI_API_KEY.strip())
+        response = client.models.generate_content(
+            model=settings.GEMINI_TEXT_MODEL,
+            contents=[analyze_prompt, working],
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=GarmentMetadataPlan,
+                temperature=0.2,
+            ),
+        )
+        parsed = getattr(response, "parsed", None)
+        if isinstance(parsed, GarmentMetadataPlan):
+            plan = parsed
+        elif isinstance(parsed, dict):
+            plan = GarmentMetadataPlan.model_validate(parsed)
+        else:
+            raw_text = getattr(response, "text", None) or ""
+            plan = GarmentMetadataPlan.model_validate(json.loads(raw_text))
+    except Exception as exc:
+        logger.exception("Gemini garment metadata analysis failed.")
+        raise AiServiceError("Could not auto-fill item details from this photo.") from exc
+    finally:
+        try:
+            working.close()
+        except Exception:
+            pass
+
+    raw_cat = (plan.category or "").strip().lower()
+    cat = raw_cat if raw_cat in CATEGORIES else _CATEGORY_SYNONYMS.get(raw_cat, "other")
+
+    raw_col = (plan.color or "").strip().lower()
+    col = raw_col if raw_col in COLORS else _COLOR_SYNONYMS.get(raw_col, "black")
+
+    raw_season = (plan.season or "").strip().lower()
+    if raw_season == "fall":
+        raw_season = "autumn"
+    season = raw_season if raw_season in SEASONS else "all-season"
+
+    name = (plan.name or "").strip()[:120]
+    if not name:
+        name = f"{col.capitalize()} {cat.replace('-', ' ').title()}"
+
+    return {
+        "name": name,
+        "category": cat,
+        "color": col,
+        "season": season,
+        "brand": (plan.brand or "").strip()[:80],
+        "size": (plan.size or "").strip()[:30],
+        "description": (plan.description or "").strip()[:400],
+    }

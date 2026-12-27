@@ -10,9 +10,15 @@ from starlette.concurrency import run_in_threadpool
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.deps import get_current_user, verify_csrf
-from app.core.security import garment_enhance_rate_limiter, utcnow
+from app.core.security import garment_analyze_rate_limiter, garment_enhance_rate_limiter, utcnow
 from app.models.models import User, WardrobeItem
-from app.schemas.schemas import WardrobeFiltersOut, WardrobeItemOut, WardrobeListOut, item_to_out
+from app.schemas.schemas import (
+    GarmentAnalysisOut,
+    WardrobeFiltersOut,
+    WardrobeItemOut,
+    WardrobeListOut,
+    item_to_out,
+)
 from app.services import ai_stylist, storage
 
 logger = logging.getLogger(__name__)
@@ -186,6 +192,57 @@ async def _process_and_store_wardrobe_image(
             clean_img.close()
         except Exception:
             pass
+
+
+@router.post("/analyze", response_model=GarmentAnalysisOut)
+async def analyze_wardrobe_image(
+    image: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    _csrf: None = Depends(verify_csrf),
+) -> GarmentAnalysisOut:
+    """Analyze an uploaded garment photo with Gemini vision to prefill item metadata."""
+    if not garment_analyze_rate_limiter.check(
+        key=f"analyze:{user.id}",
+        limit=settings.GARMENT_ANALYZE_RATE_LIMIT_PER_HOUR,
+        window_seconds=3600,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Hourly AI photo scan limit reached. You can fill fields manually.",
+        )
+
+    try:
+        clean_img = await storage.load_uploaded_image(image)
+    except storage.FileTooLargeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=str(exc),
+        ) from exc
+    except storage.InvalidImageError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    try:
+        metadata = await run_in_threadpool(ai_stylist.analyze_garment_metadata, clean_img)
+    except ai_stylist.AiNotConfiguredError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+    except ai_stylist.AiServiceError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+    finally:
+        try:
+            clean_img.close()
+        except Exception:
+            pass
+
+    return GarmentAnalysisOut(**metadata)
 
 
 @router.post("", response_model=WardrobeItemOut, status_code=status.HTTP_201_CREATED)

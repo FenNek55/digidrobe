@@ -14,7 +14,19 @@ body {
   font-family: var(--dd-font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
   overflow-x: hidden;
+}
+
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  .dd-page-container {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }
 
 .v-application {

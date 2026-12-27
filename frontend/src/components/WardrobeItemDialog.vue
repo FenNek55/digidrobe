@@ -101,9 +101,54 @@
               <div v-if="fileError" class="text-caption text-error mt-2">
                 {{ fileError }}
               </div>
+
+              <div v-if="selectedFile" class="mt-3 d-flex justify-center">
+                <v-btn
+                  size="small"
+                  variant="tonal"
+                  color="primary"
+                  rounded="pill"
+                  prepend-icon="mdi-creation-outline"
+                  :loading="analyzing"
+                  :disabled="saving"
+                  @click="analyzeSelectedPhoto"
+                >
+                  {{ autoFilled ? 'Re-scan details with AI' : 'Auto-fill details with AI' }}
+                </v-btn>
+              </div>
             </v-col>
 
             <v-col cols="12" md="7">
+              <v-expand-transition>
+                <div
+                  v-if="analyzing"
+                  class="dd-inset-card rounded-lg px-3 py-2 mb-3 d-flex align-center ga-3"
+                >
+                  <v-progress-circular indeterminate color="primary" size="18" width="2" />
+                  <span class="text-caption font-weight-semibold text-primary">
+                    AI is identifying your item and filling details...
+                  </span>
+                </div>
+                <div
+                  v-else-if="autoFilled"
+                  class="dd-inset-card rounded-lg px-3 py-2 mb-3 d-flex align-center ga-2"
+                >
+                  <v-icon icon="mdi-check-decagram-outline" color="success" size="18" />
+                  <span class="text-caption font-weight-medium">
+                    Auto-filled by AI — review or tap Add to Wardrobe!
+                  </span>
+                </div>
+                <div
+                  v-else-if="analyzeNotice"
+                  class="dd-inset-card rounded-lg px-3 py-2 mb-3 d-flex align-center ga-2"
+                >
+                  <v-icon icon="mdi-information-outline" color="warning" size="18" />
+                  <span class="text-caption text-medium-emphasis">
+                    {{ analyzeNotice }}
+                  </span>
+                </div>
+              </v-expand-transition>
+
               <v-text-field
                 v-model="form.name"
                 label="Item name *"
@@ -259,15 +304,18 @@
           class="px-5"
           :class="{ 'dd-gradient-btn': isPolishing }"
           :loading="saving"
+          :disabled="analyzing"
           :prepend-icon="isPolishing ? 'mdi-auto-fix' : 'mdi-content-save-outline'"
           @click="handleSubmit"
         >
           {{
-            isPolishing
-              ? 'Polishing photo...'
-              : isEdit
-                ? 'Save Changes'
-                : 'Add to Wardrobe'
+            analyzing
+              ? 'Scanning photo...'
+              : isPolishing
+                ? 'Polishing photo...'
+                : isEdit
+                  ? 'Save Changes'
+                  : 'Add to Wardrobe'
           }}
         </v-btn>
       </v-card-actions>
@@ -313,8 +361,12 @@ const selectedFile = ref(null)
 const localPreviewUrl = ref('')
 const isDragging = ref(false)
 const saving = ref(false)
+const analyzing = ref(false)
+const autoFilled = ref(false)
+const analyzeNotice = ref('')
 const fileError = ref('')
 const formError = ref('')
+let analyzeSeq = 0
 
 const form = reactive({
   name: '',
@@ -354,6 +406,10 @@ function revokePreview() {
 }
 
 function resetForm() {
+  analyzeSeq += 1
+  analyzing.value = false
+  autoFilled.value = false
+  analyzeNotice.value = ''
   revokePreview()
   selectedFile.value = null
   fileError.value = ''
@@ -413,6 +469,8 @@ function triggerFilePicker() {
 
 function applyFile(file) {
   fileError.value = ''
+  analyzeNotice.value = ''
+  autoFilled.value = false
   const err = validateImageFile(file)
   if (err) {
     fileError.value = err
@@ -421,6 +479,49 @@ function applyFile(file) {
   revokePreview()
   selectedFile.value = file
   localPreviewUrl.value = URL.createObjectURL(file)
+  if (!isEdit.value) {
+    analyzeSelectedPhoto()
+  }
+}
+
+async function analyzeSelectedPhoto() {
+  if (!selectedFile.value) return
+  const seq = ++analyzeSeq
+  analyzing.value = true
+  analyzeNotice.value = ''
+  autoFilled.value = false
+  try {
+    const result = await wardrobeStore.analyzeItemPhoto(selectedFile.value)
+    if (seq !== analyzeSeq) return
+    if (result?.name) form.name = result.name
+    if (result?.category && CATEGORIES.includes(result.category)) {
+      form.category = result.category
+    }
+    if (result?.color && COLORS.includes(result.color)) {
+      form.color = result.color
+    }
+    if (result?.season && SEASONS.includes(result.season)) {
+      form.season = result.season
+    }
+    if (typeof result?.brand === 'string' && (!isEdit.value || result.brand)) {
+      form.brand = result.brand
+    }
+    if (typeof result?.size === 'string' && (!isEdit.value || result.size)) {
+      form.size = result.size
+    }
+    if (typeof result?.description === 'string' && (!isEdit.value || result.description)) {
+      form.description = result.description
+    }
+    autoFilled.value = true
+    formRef.value?.resetValidation()
+  } catch {
+    if (seq !== analyzeSeq) return
+    analyzeNotice.value = 'Could not auto-fill from photo — please fill details manually.'
+  } finally {
+    if (seq === analyzeSeq) {
+      analyzing.value = false
+    }
+  }
 }
 
 function onFileSelected(event) {

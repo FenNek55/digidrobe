@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ddGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="50%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#DB2777"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#ddGrad)"/>
+  <path d="M256 116c-35.2 0-64 24.8-64 56h36c0-12.8 12-22.4 28-22.4s28 9.6 28 22.4c0 11.2-7.2 19.2-20 24.8L236 212v25.6L88 333.6c-14.4 9.6-8 32 9.6 32h316.8c17.6 0 24-22.4 9.6-32L276 237.6V223c25.6-9.6 44-27.2 44-51 0-31.2-28.8-56-64-56zm0 156.8L373.6 332H138.4L256 272.8z" fill="#FFFFFF"/>
+</svg>

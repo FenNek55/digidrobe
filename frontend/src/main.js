@@ -9,6 +9,7 @@ import App from './App.vue'
 import router from './router'
 import { configureApiClient } from './api/client'
 import { useAuthStore } from './stores/auth'
+import { syncThemeColorMeta, usePwaStore } from './stores/pwa'
 
 const THEME_STORAGE_KEY = 'digidrobe_theme'
 
@@ -24,9 +25,12 @@ function getInitialTheme() {
   return 'light'
 }
 
+const initialTheme = getInitialTheme()
+syncThemeColorMeta(initialTheme === 'dark')
+
 const vuetify = createVuetify({
   theme: {
-    defaultTheme: getInitialTheme(),
+    defaultTheme: initialTheme,
     themes: {
       light: {
         dark: false,
@@ -121,6 +125,9 @@ app.use(router)
 app.use(vuetify)
 
 const authStore = useAuthStore(pinia)
+const pwaStore = usePwaStore(pinia)
+pwaStore.initPwa()
+
 configureApiClient({
   getCsrfToken: () => authStore.csrfToken,
   onUnauthorized: () => {

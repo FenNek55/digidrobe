@@ -76,6 +76,13 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     return data
   }
 
+  async function analyzeItemPhoto(file) {
+    const formData = new FormData()
+    formData.append('image', file)
+    const { data } = await apiClient.post('/wardrobe/analyze', formData)
+    return data
+  }
+
   async function updateItem(id, formData) {
     const { data } = await apiClient.put(`/wardrobe/${encodeURIComponent(id)}`, formData)
     await fetchItems()
@@ -132,6 +139,7 @@ export const useWardrobeStore = defineStore('wardrobe', () => {
     hasActiveFilters,
     fetchItems,
     createItem,
+    analyzeItemPhoto,
     updateItem,
     toggleFavorite,
     deleteItem,

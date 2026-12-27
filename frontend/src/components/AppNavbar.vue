@@ -100,6 +100,12 @@
                 title="AI Outfits"
                 to="/outfits"
               />
+              <v-list-item
+                v-if="pwaStore.showInstallOption"
+                prepend-icon="mdi-cellphone-arrow-down"
+                title="Install App"
+                @click="pwaStore.triggerInstall()"
+              />
               <v-divider class="my-1" />
               <v-list-item
                 prepend-icon="mdi-logout"
@@ -153,6 +159,17 @@
           Ask AI Stylist
         </v-btn>
         <v-btn
+          v-if="pwaStore.showInstallOption"
+          block
+          variant="outlined"
+          color="primary"
+          prepend-icon="mdi-cellphone-arrow-down"
+          class="mb-2"
+          @click="installFromDrawer"
+        >
+          Install App
+        </v-btn>
+        <v-btn
           block
           variant="text"
           color="error"
@@ -164,6 +181,32 @@
       </div>
     </template>
   </v-navigation-drawer>
+
+  <v-dialog v-model="pwaStore.iosGuideOpen" max-width="400">
+    <v-card color="surface" class="dd-card pa-5">
+      <div class="d-flex align-center ga-3 mb-3">
+        <v-avatar size="40" rounded="xl" class="dd-gradient-bg">
+          <v-icon icon="mdi-cellphone-arrow-down" color="white" size="21" />
+        </v-avatar>
+        <div class="text-h6 font-weight-semibold leading-tight">
+          Install Digidrobe
+        </div>
+      </div>
+      <p class="text-body-2 text-medium-emphasis mb-3">
+        Add Digidrobe to your iPhone or iPad Home Screen for a fullscreen, native app experience:
+      </p>
+      <ol class="text-body-2 pl-5 mb-4 d-flex flex-column ga-2">
+        <li>Tap the <strong>Share</strong> icon in Safari's toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> in the top-right corner.</li>
+      </ol>
+      <div class="d-flex justify-end">
+        <v-btn color="primary" variant="flat" rounded="pill" @click="pwaStore.iosGuideOpen = false">
+          Got it
+        </v-btn>
+      </div>
+    </v-card>
+  </v-dialog>
 </template>
 
 <script setup>
@@ -174,6 +217,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useWardrobeStore } from '@/stores/wardrobe'
 import { useAiStore } from '@/stores/ai'
 import { useUiStore } from '@/stores/ui'
+import { syncThemeColorMeta, usePwaStore } from '@/stores/pwa'
 
 const THEME_STORAGE_KEY = 'digidrobe_theme'
 
@@ -184,6 +228,7 @@ const authStore = useAuthStore()
 const wardrobeStore = useWardrobeStore()
 const aiStore = useAiStore()
 const uiStore = useUiStore()
+const pwaStore = usePwaStore()
 
 const drawer = ref(false)
 
@@ -198,11 +243,17 @@ const isDark = computed(() => theme.global.current.value.dark)
 function toggleTheme() {
   const next = isDark.value ? 'light' : 'dark'
   theme.global.name.value = next
+  syncThemeColorMeta(next === 'dark')
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, next)
   } catch {
     // Ignore storage access errors
   }
+}
+
+function installFromDrawer() {
+  drawer.value = false
+  pwaStore.triggerInstall()
 }
 
 function openStylistFromDrawer() {
